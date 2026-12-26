@@ -31,6 +31,8 @@ ignored. The file may be at most 64 KiB.
 | `content_types`   | yes      | Non-empty list containing `"anime"`, `"manga"`, or both.                                                                                                     |
 | `entry`           | no       | Main script, default `index.js`. Relative path, no `..`, must end in `.js` or `.mjs`.                                                                        |
 | `capabilities`    | yes      | Non-empty list from the table below. Each one must be exported by the script.                                                                                |
+| `feeds`           | no       | Up to 16 extra listings besides the four standard ones. See [Feeds and layout](#feeds-and-layout). |
+| `layout`          | no       | Order and components of the source page. See [Feeds and layout](#feeds-and-layout). |
 | `allowed_origins` | no       | Up to 16 `scheme://host[:port]` URLs (http or https) the script may contact, or `https://*.domain` wildcards. Default: none, i.e. no network. |
 | `image_headers`   | no       | Image request headers grouped by exact host or `*.domain` subdomain wildcard. Default: no custom headers.                                                    |
 
@@ -54,6 +56,79 @@ exactly what you implement. Genre support is optional: a source may omit both
 `genres` and `genre_search`; the app should offer genre browsing only when
 both are declared. These capabilities are independent from keyword `search`.
 Full types: [API reference](api-reference.md).
+
+## Feeds and layout
+
+A **feed** is a paged list of titles that your extension offers. The four
+listing capabilities (`ongoing`, `trending`, `complete`, `upcoming`) are the
+*standard feeds*: declaring the capability is all it takes, as always. To offer
+another listing (popular titles, a release schedule, ...) declare it in `feeds`
+and export a function of the same name in the script's `feeds` object:
+
+```json
+"feeds": [
+  { "id": "popular", "name": "Terpopuler" },
+  { "id": "schedule", "name": "Jadwal rilis", "content_type": "anime" }
+]
+```
+
+```js
+export default {
+  feeds: {
+    async popular({ page }) {
+      return { items: [/* ContentSummary */], has_next: true };
+    },
+  },
+};
+```
+
+| Field          | Rules                                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `id`           | `[a-z0-9][a-z0-9_-]{0,63}`, unique. The id of a listing capability you declare cannot be reused, and the names of the other capabilities (`search`, `details`, ...) are reserved. |
+| `name`         | 1–60 characters, shown as plain text.                                                                     |
+| `content_type` | Optional (`anime` or `manga`, and listed in `content_types`). Without it the feed applies to every content type. |
+
+Arguments and result are the same as for `ongoing`: `{ page }` (from 1) gives
+`{ items, has_next }`. Every declared feed must be a function of `feeds`;
+install fails otherwise. Extensions that only declare the listing capabilities
+need no change at all.
+
+### Layout
+
+Without a `layout`, the source page shows one tab per feed. A layout lets the
+extension choose the order and the look of its source page instead:
+
+```json
+"layout": {
+  "sections": [
+    { "component": "carousel", "feed": "trending" },
+    { "component": "horizontal", "feed": "upcoming", "title": "Segera tayang" },
+    { "component": "grid", "feed": "ongoing", "title": "Episode terbaru" }
+  ]
+}
+```
+
+| Component    | Shows                                                            |
+| ------------ | ---------------------------------------------------------------- |
+| `carousel`   | Large banners that swipe sideways (page 1 of the feed).          |
+| `horizontal` | Poster cards in a row that scrolls sideways (page 1 of the feed). |
+| `grid`       | Poster cards in columns, every page, with "Load more".           |
+
+The array order is the order on screen. The rules, checked at install:
+
+- 1 to 12 sections. A component name this app does not know is drawn as
+  `horizontal`.
+- `feed` is the id of a feed of this extension (declared or standard), used by
+  at most one section.
+- `title` is optional, 1–60 characters, and defaults to the feed's name.
+- At most one `grid`, and it must be the last section, because it keeps growing
+  as pages load.
+
+With a layout, the source page shows only the feeds it lists, so a declared feed
+that the layout leaves out can never be reached (`kyx check` warns about it). A
+standard feed the layout leaves out still appears on the Anime and Manga pages.
+An older app ignores `feeds` and `layout`, so keep declaring the listing
+capabilities you implement.
 
 ## Resolving embed pages
 

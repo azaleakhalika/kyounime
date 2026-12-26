@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::extension::{
     error::{Error, Result},
+    feeds::{Feed, Layout},
     image_headers::{ImageHeaders, host_matches, normalize_host},
 };
 
@@ -118,6 +119,17 @@ pub struct Manifest {
 
     #[serde(default, skip_serializing_if = "ImageHeaders::is_empty")]
     pub image_headers: ImageHeaders,
+
+    /// Listings this extension offers besides the standard ones that its
+    /// listing capabilities provide. Each needs a function in the script's
+    /// `feeds` export. See [`crate::extension::feeds`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub feeds: Vec<Feed>,
+
+    /// The order and components of the extension's source page. Without it the
+    /// page shows one tab per feed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout: Option<Layout>,
 }
 
 fn default_entry() -> String {
@@ -216,7 +228,9 @@ impl Manifest {
             ));
         }
 
-        self.origins().map(|_| ())
+        self.origins()?;
+
+        self.validate_feeds()
     }
 
     /// `allowed_origins` normalized to the form `scheme://host[:port]`

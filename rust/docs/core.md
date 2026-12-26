@@ -122,6 +122,7 @@ let page = manager.ongoing("otakudesu", 1).await?;
 | `rescan()`                                                        | Re-read the folder (for hand-copied or edited extensions). |
 | `install(bytes)` / `uninstall(id)`                                | Add, update or remove.                                     |
 | `ongoing`, `trending`, `search`, `genres`, `genre_search`, `details`, `media` | Typed calls. |
+| `feeds(id)`, `fetch_feed(id, feed, page)`                         | The feeds an extension offers (one per listing capability, then the declared ones) and one page of one of them. Standard feeds call their capability; declared feeds call the script's `feeds[feed]`. |
 | `resolve(id, source)`                                             | Ask an extension to resolve an embed page its `media` returned. |
 | `call`, `call_json`                                               | Generic call for any capability.                           |
 | `search_all(query, page, media_type, options, callback)`          | Fan out a search to many sources.                          |

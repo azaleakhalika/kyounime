@@ -29,6 +29,15 @@ pub enum Error {
     #[error("capability '{0}' is declared in the manifest but not exported by the script")]
     MissingExport(Capability),
 
+    /// The manifest declares a feed the script does not export as a function
+    /// of its `feeds` object.
+    #[error("feed '{0}' is declared in the manifest but not exported in `feeds` by the script")]
+    MissingFeed(String),
+
+    /// The extension has no feed with this id.
+    #[error("extension '{id}' has no feed '{feed}'")]
+    UnknownFeed { id: String, feed: String },
+
     /// The script threw, rejected, failed to load, or hit a resource limit.
     #[error("script error: {0}")]
     Script(String),
