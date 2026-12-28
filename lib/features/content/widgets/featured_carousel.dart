@@ -8,7 +8,6 @@ import 'package:kyounime/shared/widgets/extension_image.dart';
 import 'package:kyounime/shared/theme/app_colors.dart';
 import 'package:kyounime/shared/widgets/skeleton.dart';
 import 'package:kyounime/shared/widgets/content_page_components.dart';
-import 'package:kyounime/src/rust/api/types.dart' as rust;
 
 class CarouselSection extends StatelessWidget {
   const CarouselSection({super.key, required this.controller});
@@ -117,7 +116,7 @@ class CarouselSection extends StatelessWidget {
                               'contentId': entry.content.id,
                             },
                             queryParameters: {
-                              'kind': rust.ContentKind.anime.name,
+                              'kind': controller.contentKind.name,
                             },
                           );
                         },

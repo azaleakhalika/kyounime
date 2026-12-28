@@ -7,7 +7,6 @@ import 'package:kyounime/features/content/controllers/section_controller.dart';
 import 'package:kyounime/features/content/widgets/source_selector.dart';
 import 'package:kyounime/shared/widgets/compact_card.dart';
 import 'package:kyounime/shared/widgets/content_page_components.dart';
-import 'package:kyounime/src/rust/api/types.dart' as rust;
 
 class ContentSection extends StatelessWidget {
   const ContentSection({super.key, required this.controller});
@@ -130,7 +129,7 @@ class ContentSection extends StatelessWidget {
                             'contentId': entry.content.id,
                           },
                           queryParameters: {
-                            'kind': rust.ContentKind.anime.name,
+                            'kind': controller.contentKind.name,
                           },
                         ),
                       );
