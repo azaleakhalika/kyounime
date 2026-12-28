@@ -101,36 +101,20 @@ void unloadAllExtensions() =>
 int runningExtensionCount() =>
     RustLib.instance.api.crateApiExtensionsRunningExtensionCount();
 
-/// Titles currently airing / recently updated. Pages start at 1.
-Future<ContentPage> fetchOngoing({
+/// One page of one of an extension's feeds (`ExtensionInfo.feeds`). Pages
+/// start at 1.
+///
+/// The standard feeds (`ongoing`, `trending`, `complete`, `upcoming`) run the
+/// extension's capability of that name; any other feed runs its own function.
+/// A feed the extension does not offer fails with kind `Unsupported`, without
+/// starting the script.
+Future<ContentPage> fetchFeed({
   required String extensionId,
+  required String feedId,
   required int page,
-}) => RustLib.instance.api.crateApiExtensionsFetchOngoing(
+}) => RustLib.instance.api.crateApiExtensionsFetchFeed(
   extensionId: extensionId,
-  page: page,
-);
-
-Future<ContentPage> fetchComplete({
-  required String extensionId,
-  required int page,
-}) => RustLib.instance.api.crateApiExtensionsFetchComplete(
-  extensionId: extensionId,
-  page: page,
-);
-
-Future<ContentPage> fetchTrending({
-  required String extensionId,
-  required int page,
-}) => RustLib.instance.api.crateApiExtensionsFetchTrending(
-  extensionId: extensionId,
-  page: page,
-);
-
-Future<ContentPage> fetchUpcoming({
-  required String extensionId,
-  required int page,
-}) => RustLib.instance.api.crateApiExtensionsFetchUpcoming(
-  extensionId: extensionId,
+  feedId: feedId,
   page: page,
 );
 
