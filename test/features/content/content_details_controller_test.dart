@@ -115,6 +115,8 @@ rust.ExtensionInfo _extension({
   contentKinds: const [rust.ContentKind.anime],
   capabilities: capabilities,
   allowedOrigins: const [],
+  feeds: const [],
+  layout: const [],
 );
 
 final class _FakeGateway implements ContentGateway {
@@ -137,10 +139,9 @@ final class _FakeGateway implements ContentGateway {
   }
 
   @override
-  Future<rust.ContentPage> fetchSection({
+  Future<rust.ContentPage> fetchFeed({
     required String extensionId,
-    required rust.ContentKind contentKind,
-    required rust.CapabilityKind capability,
+    required String feedId,
     int page = 1,
   }) async => const rust.ContentPage(items: [], hasNext: false);
 

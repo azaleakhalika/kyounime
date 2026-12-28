@@ -5,10 +5,10 @@ import 'package:kyounime/src/rust/api/types.dart' as rust;
 abstract interface class ContentGateway {
   Future<List<rust.ExtensionInfo>> listExtensions();
 
-  Future<rust.ContentPage> fetchSection({
+  /// One page of one feed of an extension (`ExtensionInfo.feeds`).
+  Future<rust.ContentPage> fetchFeed({
     required String extensionId,
-    required rust.ContentKind contentKind,
-    required rust.CapabilityKind capability,
+    required String feedId,
     int page = 1,
   });
 
@@ -47,34 +47,11 @@ final class ExtensionServiceContentGateway
   final ExtensionService service;
 
   @override
-  Future<rust.ContentPage> fetchSection({
+  Future<rust.ContentPage> fetchFeed({
     required String extensionId,
-    required rust.ContentKind contentKind,
-    required rust.CapabilityKind capability,
+    required String feedId,
     int page = 1,
-  }) {
-    return switch (capability) {
-      rust.CapabilityKind.trending => service.fetchTrending(
-        extensionId: extensionId,
-        page: page,
-      ),
-      rust.CapabilityKind.ongoing => service.fetchOngoing(
-        extensionId: extensionId,
-        page: page,
-      ),
-      rust.CapabilityKind.complete => service.fetchComplete(
-        extensionId: extensionId,
-        page: page,
-      ),
-      rust.CapabilityKind.upcoming => service.fetchUpcoming(
-        extensionId: extensionId,
-        page: page,
-      ),
-      _ => throw UnsupportedError(
-        'Unsupported section capability: $capability',
-      ),
-    };
-  }
+  }) => service.fetchFeed(extensionId: extensionId, feedId: feedId, page: page);
 
   @override
   Future<List<rust.ExtensionInfo>> listExtensions() async {

@@ -4,6 +4,8 @@ import 'package:kyounime/features/content/data/content_gateway.dart';
 import 'package:kyounime/features/sources/browse/content_source_controller.dart';
 import 'package:kyounime/src/rust/api/types.dart' as rust;
 
+import '../../../support/feed_fixtures.dart';
+
 void main() {
   group('ContentSourceController', () {
     late _FakeGateway gateway;
@@ -32,26 +34,106 @@ void main() {
       await controller.initialize();
 
       expect(controller.extension.value?.id, 'alpha');
-      expect(gateway.requestedContentKinds, [rust.ContentKind.manga]);
+      expect(gateway.requestedFeeds, ['ongoing']);
       expect(controller.items.value.map((item) => item.id), ['ongoing-1']);
     });
 
-    test('loads the first supported listing capability', () async {
+    test('shows only the feeds that list the requested content kind', () async {
+      gateway.installed = [
+        _extension(
+          contentKinds: const [rust.ContentKind.anime, rust.ContentKind.manga],
+          feeds: const [
+            rust.FeedInfo(
+              id: 'chapters',
+              name: 'Bab baru',
+              standard: false,
+              contentKinds: [rust.ContentKind.manga],
+            ),
+          ],
+        ),
+      ];
+
+      await controller.initialize();
+
+      expect(controller.feeds.map((feed) => feed.id), ['ongoing', 'trending']);
+
+      controller.dispose();
+      controller = ContentSourceController(
+        extensionId: 'alpha',
+        gateway: gateway,
+        contentKind: rust.ContentKind.manga,
+      );
+      await controller.initialize();
+
+      expect(controller.feeds.map((feed) => feed.id), [
+        'ongoing',
+        'trending',
+        'chapters',
+      ]);
+    });
+
+    test('loads the first feed', () async {
       await controller.initialize();
 
       expect(controller.extension.value?.id, 'alpha');
-      expect(gateway.requestedContentKinds, [rust.ContentKind.anime]);
-      expect(controller.selectedCapability.value, rust.CapabilityKind.ongoing);
+      expect(controller.selectedFeedId.value, 'ongoing');
+      expect(controller.selectedFeed?.name, 'Ongoing');
+      expect(controller.isSearchMode.value, isFalse);
       expect(controller.items.value.map((item) => item.id), ['ongoing-1']);
       expect(gateway.ongoingPages, [1]);
+    });
+
+    test('lists declared feeds and loads them', () async {
+      gateway.installed = [
+        _extension(
+          feeds: const [
+            rust.FeedInfo(
+              id: 'popular',
+              name: 'Terpopuler',
+              standard: false,
+              contentKinds: [rust.ContentKind.anime],
+            ),
+          ],
+        ),
+      ];
+
+      await controller.initialize();
+
+      expect(controller.feeds.map((feed) => feed.id), [
+        'ongoing',
+        'trending',
+        'popular',
+      ]);
+
+      await controller.selectFeed('popular');
+
+      expect(controller.selectedFeed?.name, 'Terpopuler');
+      expect(gateway.requestedFeeds.last, 'popular');
+      expect(controller.items.value.map((item) => item.id), ['popular-1']);
+
+      await controller.loadMore();
+
+      expect(gateway.popularPages, [1, 2]);
+      expect(controller.items.value.map((item) => item.id), [
+        'popular-1',
+        'popular-2',
+      ]);
+    });
+
+    test('ignores a feed the source does not offer', () async {
+      await controller.initialize();
+      await controller.selectFeed('secret');
+
+      expect(controller.selectedFeedId.value, 'ongoing');
+      expect(gateway.requestedFeeds, ['ongoing']);
     });
 
     test('switches to trending and resets pagination', () async {
       await controller.initialize();
       await controller.loadMore();
-      await controller.selectCapability(rust.CapabilityKind.trending);
+      await controller.selectFeed('trending');
 
-      expect(controller.selectedCapability.value, rust.CapabilityKind.trending);
+      expect(controller.selectedFeedId.value, 'trending');
       expect(gateway.trendingPages, [1]);
       expect(controller.page.value, 1);
       expect(controller.items.value.map((item) => item.id), ['trending-1']);
@@ -61,7 +143,8 @@ void main() {
       await controller.initialize();
       await controller.search('  frieren  ');
 
-      expect(controller.selectedCapability.value, rust.CapabilityKind.search);
+      expect(controller.selectedFeedId.value, isNull);
+      expect(controller.isSearchMode.value, isTrue);
       expect(gateway.searchQueries, ['frieren']);
       expect(gateway.searchPages, [1]);
 
@@ -83,7 +166,8 @@ void main() {
       await controller.search('test');
 
       expect(gateway.searchQueries, isEmpty);
-      expect(controller.selectedCapability.value, rust.CapabilityKind.ongoing);
+      expect(controller.selectedFeedId.value, 'ongoing');
+      expect(controller.isSearchMode.value, isFalse);
     });
 
     test('reports missing extension', () async {
@@ -116,6 +200,7 @@ rust.ExtensionInfo _extension({
     rust.CapabilityKind.trending,
     rust.CapabilityKind.search,
   ],
+  List<rust.FeedInfo> feeds = const [],
 }) => rust.ExtensionInfo(
   id: 'alpha',
   name: 'Alpha',
@@ -123,6 +208,8 @@ rust.ExtensionInfo _extension({
   contentKinds: contentKinds,
   capabilities: capabilities,
   allowedOrigins: const [],
+  feeds: [...standardFeedsFor(capabilities, contentKinds), ...feeds],
+  layout: const [],
 );
 
 rust.ContentSummary _summary(String id) =>
@@ -134,8 +221,9 @@ rust.ContentPage _page(String id, {bool hasNext = false}) =>
 final class _FakeGateway implements ContentGateway {
   List<rust.ExtensionInfo> installed = [_extension()];
   final List<int> ongoingPages = [];
-  final List<rust.ContentKind> requestedContentKinds = [];
+  final List<String> requestedFeeds = [];
   final List<int> trendingPages = [];
+  final List<int> popularPages = [];
   final List<int> searchPages = [];
   final List<String> searchQueries = [];
   Object? ongoingError;
@@ -144,15 +232,15 @@ final class _FakeGateway implements ContentGateway {
   Future<List<rust.ExtensionInfo>> listExtensions() async => installed;
 
   @override
-  Future<rust.ContentPage> fetchSection({
+  Future<rust.ContentPage> fetchFeed({
     required String extensionId,
-    required rust.ContentKind contentKind,
-    required rust.CapabilityKind capability,
+    required String feedId,
     int page = 1,
   }) async {
-    requestedContentKinds.add(contentKind);
-    switch (capability) {
-      case rust.CapabilityKind.ongoing:
+    requestedFeeds.add(feedId);
+
+    switch (feedId) {
+      case 'ongoing':
         ongoingPages.add(page);
 
         if (ongoingError != null) {
@@ -161,9 +249,13 @@ final class _FakeGateway implements ContentGateway {
 
         return _page('ongoing-$page', hasNext: page == 1);
 
-      case rust.CapabilityKind.trending:
+      case 'trending':
         trendingPages.add(page);
         return _page('trending-$page', hasNext: page == 1);
+
+      case 'popular':
+        popularPages.add(page);
+        return _page('popular-$page', hasNext: page == 1);
 
       default:
         return const rust.ContentPage(items: [], hasNext: false);

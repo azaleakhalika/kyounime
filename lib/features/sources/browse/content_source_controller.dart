@@ -19,7 +19,13 @@ final class ContentSourceController {
   final ContentGateway _gateway;
 
   final Signal<rust.ExtensionInfo?> extension = signal(null);
-  final Signal<rust.CapabilityKind?> selectedCapability = signal(null);
+
+  /// The feed whose tab is selected. Null before the first load and while
+  /// searching.
+  final Signal<String?> selectedFeedId = signal(null);
+
+  /// True while the search box, not a feed tab, decides what is shown.
+  final Signal<bool> isSearchMode = signal(false);
   final Signal<List<rust.ContentSummary>> items = signal([]);
   final Signal<int> page = signal(1);
   final Signal<bool> hasNext = signal(false);
@@ -30,21 +36,29 @@ final class ContentSourceController {
 
   int _requestVersion = 0;
 
-  bool get supportsOngoing => _supports(rust.CapabilityKind.ongoing);
-  bool get supportsTrending => _supports(rust.CapabilityKind.trending);
-  bool get supportsComplete => _supports(rust.CapabilityKind.complete);
-  bool get supportsUpcoming => _supports(rust.CapabilityKind.upcoming);
-  bool get supportsSearch => _supports(rust.CapabilityKind.search);
+  bool get supportsSearch =>
+      extension.value?.capabilities.contains(rust.CapabilityKind.search) ??
+      false;
 
-  bool _supports(rust.CapabilityKind capability) =>
-      extension.value?.capabilities.contains(capability) ?? false;
-
-  List<rust.CapabilityKind> get listingCapabilities => [
-    if (supportsOngoing) rust.CapabilityKind.ongoing,
-    if (supportsTrending) rust.CapabilityKind.trending,
-    if (supportsComplete) rust.CapabilityKind.complete,
-    if (supportsUpcoming) rust.CapabilityKind.upcoming,
+  /// The extension's feeds that list [contentKind], in the order the source
+  /// page shows them: the standard ones first, then the declared ones.
+  List<rust.FeedInfo> get feeds => [
+    for (final feed in extension.value?.feeds ?? const <rust.FeedInfo>[])
+      if (feed.contentKinds.contains(contentKind)) feed,
   ];
+
+  /// The feed behind the selected tab, if one is selected.
+  rust.FeedInfo? get selectedFeed {
+    final id = selectedFeedId.value;
+
+    if (id == null) return null;
+
+    for (final feed in feeds) {
+      if (feed.id == id) return feed;
+    }
+
+    return null;
+  }
 
   Future<void> initialize() async {
     error.value = null;
@@ -74,12 +88,13 @@ final class ContentSourceController {
 
       extension.value = source;
 
-      final capabilities = listingCapabilities;
+      final available = feeds;
 
-      if (capabilities.isNotEmpty) {
-        await selectCapability(capabilities.first);
+      if (available.isNotEmpty) {
+        await selectFeed(available.first.id);
       } else if (supportsSearch) {
-        selectedCapability.value = rust.CapabilityKind.search;
+        selectedFeedId.value = null;
+        isSearchMode.value = true;
       } else {
         throw ContentFailure.sourceUnavailable(
           operation: ContentOperation.loadSection,
@@ -98,10 +113,11 @@ final class ContentSourceController {
     }
   }
 
-  Future<void> selectCapability(rust.CapabilityKind capability) async {
-    if (!_supports(capability)) return;
+  Future<void> selectFeed(String feedId) async {
+    if (!feeds.any((feed) => feed.id == feedId)) return;
 
-    selectedCapability.value = capability;
+    selectedFeedId.value = feedId;
+    isSearchMode.value = false;
     query.value = '';
 
     await _loadPage(reset: true);
@@ -111,13 +127,14 @@ final class ContentSourceController {
     if (!supportsSearch) return;
 
     query.value = value.trim();
-    selectedCapability.value = rust.CapabilityKind.search;
+    selectedFeedId.value = null;
+    isSearchMode.value = true;
 
     if (query.value.isEmpty) {
-      final capabilities = listingCapabilities;
+      final available = feeds;
 
-      if (capabilities.isNotEmpty) {
-        await selectCapability(capabilities.first);
+      if (available.isNotEmpty) {
+        await selectFeed(available.first.id);
       } else {
         _requestVersion++;
         items.value = [];
@@ -142,11 +159,12 @@ final class ContentSourceController {
   }
 
   Future<void> _loadPage({required bool reset}) async {
-    final capability = selectedCapability.value;
+    final feedId = selectedFeedId.value;
+    final searching = isSearchMode.value;
 
-    if (capability == null) return;
+    if (!searching && feedId == null) return;
 
-    if (capability == rust.CapabilityKind.search && query.value.isEmpty) {
+    if (searching && query.value.isEmpty) {
       return;
     }
 
@@ -162,16 +180,15 @@ final class ContentSourceController {
     }
 
     try {
-      final result = capability == rust.CapabilityKind.search
+      final result = searching
           ? await _gateway.search(
               extensionId: extensionId,
               query: query.value,
               page: requestedPage,
             )
-          : await _gateway.fetchSection(
+          : await _gateway.fetchFeed(
               extensionId: extensionId,
-              contentKind: contentKind,
-              capability: capability,
+              feedId: feedId!,
               page: requestedPage,
             );
 
@@ -187,7 +204,7 @@ final class ContentSourceController {
       if (requestVersion == _requestVersion) {
         error.value = ContentFailure.from(
           cause,
-          operation: capability == rust.CapabilityKind.search
+          operation: searching
               ? ContentOperation.search
               : ContentOperation.loadSection,
           sourceId: extensionId,
@@ -206,7 +223,8 @@ final class ContentSourceController {
     _requestVersion++;
 
     extension.dispose();
-    selectedCapability.dispose();
+    selectedFeedId.dispose();
+    isSearchMode.dispose();
     items.dispose();
     page.dispose();
     hasNext.dispose();

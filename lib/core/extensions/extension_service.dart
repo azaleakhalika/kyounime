@@ -550,43 +550,21 @@ class ExtensionService {
     return _guardSync(rust.runningExtensionCount);
   }
 
-  Future<types.ContentPage> fetchOngoing({
+  /// One page of one of an extension's feeds (`ExtensionInfo.feeds`). Pages
+  /// start at 1. The four standard feeds (`ongoing`, `trending`, `complete`,
+  /// `upcoming`) and any feed the extension declares are read the same way.
+  Future<types.ContentPage> fetchFeed({
     required String extensionId,
+    required String feedId,
     required int page,
   }) {
     _requireInitialized();
     return _guard(
-      () => rust.fetchOngoing(extensionId: extensionId, page: page),
-    );
-  }
-
-  Future<types.ContentPage> fetchComplete({
-    required String extensionId,
-    required int page,
-  }) {
-    _requireInitialized();
-    return _guard(
-      () => rust.fetchComplete(extensionId: extensionId, page: page),
-    );
-  }
-
-  Future<types.ContentPage> fetchTrending({
-    required String extensionId,
-    required int page,
-  }) {
-    _requireInitialized();
-    return _guard(
-      () => rust.fetchTrending(extensionId: extensionId, page: page),
-    );
-  }
-
-  Future<types.ContentPage> fetchUpcoming({
-    required String extensionId,
-    required int page,
-  }) {
-    _requireInitialized();
-    return _guard(
-      () => rust.fetchUpcoming(extensionId: extensionId, page: page),
+      () => rust.fetchFeed(
+        extensionId: extensionId,
+        feedId: feedId,
+        page: page,
+      ),
     );
   }
 

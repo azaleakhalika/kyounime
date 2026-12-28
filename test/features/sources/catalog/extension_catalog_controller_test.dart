@@ -185,6 +185,8 @@ final class _FakeGateway implements ExtensionCatalogGateway {
         contentKinds: const [],
         capabilities: const [],
         allowedOrigins: const [],
+        feeds: const [],
+        layout: const [],
       ),
     );
   }

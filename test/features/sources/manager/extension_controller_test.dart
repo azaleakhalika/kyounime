@@ -160,6 +160,8 @@ rust.ExtensionInfo _extension(String id, {String version = '1.0.0'}) {
     contentKinds: const [rust.ContentKind.anime],
     capabilities: const [rust.CapabilityKind.search],
     allowedOrigins: const [],
+    feeds: const [],
+    layout: const [],
   );
 }
 

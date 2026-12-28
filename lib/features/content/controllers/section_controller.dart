@@ -8,12 +8,9 @@ import 'package:signals/signals.dart';
 enum SectionType { trending, ongoing, complete, upcoming }
 
 extension SectionTypeX on SectionType {
-  rust.CapabilityKind get capability => switch (this) {
-    SectionType.trending => rust.CapabilityKind.trending,
-    SectionType.ongoing => rust.CapabilityKind.ongoing,
-    SectionType.complete => rust.CapabilityKind.complete,
-    SectionType.upcoming => rust.CapabilityKind.upcoming,
-  };
+  /// The standard feed this section is built from. The ids are the names of
+  /// the four listing capabilities.
+  String get feedId => name;
 }
 
 final class SectionController {
@@ -49,9 +46,10 @@ final class SectionController {
   Future<void> initialize(List<rust.ExtensionInfo> extensions) async {
     sources.value = List.unmodifiable(
       extensions.where(
-        (source) =>
-            source.contentKinds.contains(contentKind) &&
-            source.capabilities.contains(type.capability),
+        (source) => source.feeds.any(
+          (feed) =>
+              feed.id == type.feedId && feed.contentKinds.contains(contentKind),
+        ),
       ),
     );
 
@@ -116,10 +114,9 @@ final class SectionController {
       final results = await Future.wait(
         candidates.map((source) async {
           try {
-            final page = await _gateway.fetchSection(
+            final page = await _gateway.fetchFeed(
               extensionId: source.id,
-              contentKind: contentKind,
-              capability: type.capability,
+              feedId: type.feedId,
               page: 1,
             );
 

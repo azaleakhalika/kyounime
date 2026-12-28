@@ -71,7 +71,8 @@ class _ContentSourcePageState extends State<ContentSourcePage> {
                 builder: (context) {
                   if (controller.error.value != null &&
                       (controller.extension.value == null ||
-                          controller.selectedCapability.value == null)) {
+                          (controller.selectedFeedId.value == null &&
+                              !controller.isSearchMode.value))) {
                     final failure = controller.error.value;
                     return _ErrorView(
                       message: failure.toString(),
@@ -197,8 +198,8 @@ class _CapabilitySelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return SignalBuilder(
       builder: (context) {
-        final capabilities = controller.listingCapabilities;
-        if (capabilities.isEmpty) return const SizedBox.shrink();
+        final feeds = controller.feeds;
+        if (feeds.isEmpty) return const SizedBox.shrink();
 
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -214,15 +215,14 @@ class _CapabilitySelector extends StatelessWidget {
               child: Row(
                 spacing: 4,
                 children: [
-                  for (final capability in capabilities)
+                  for (final feed in feeds)
                     _CapabilityTab(
-                      label: _capabilityLabel(capability),
-                      icon: _capabilityIcon(capability),
-                      selected:
-                          controller.selectedCapability.value == capability,
+                      label: feed.name,
+                      icon: _feedIcon(feed),
+                      selected: controller.selectedFeedId.value == feed.id,
                       onTap: () {
                         queryController.clear();
-                        controller.selectCapability(capability);
+                        controller.selectFeed(feed.id);
                       },
                     ),
                 ],
@@ -234,23 +234,14 @@ class _CapabilitySelector extends StatelessWidget {
     );
   }
 
-  IconData _capabilityIcon(rust.CapabilityKind capability) =>
-      switch (capability) {
-        rust.CapabilityKind.ongoing => Icons.play_circle_outline_rounded,
-        rust.CapabilityKind.trending => Icons.trending_up_rounded,
-        rust.CapabilityKind.complete => Icons.check_circle_outline_rounded,
-        rust.CapabilityKind.upcoming => Icons.event_available_outlined,
-        _ => Icons.category_outlined,
-      };
-
-  String _capabilityLabel(rust.CapabilityKind capability) =>
-      switch (capability) {
-        rust.CapabilityKind.ongoing => 'Ongoing',
-        rust.CapabilityKind.trending => 'Trending',
-        rust.CapabilityKind.complete => 'Complete',
-        rust.CapabilityKind.upcoming => 'Upcoming',
-        _ => capability.name,
-      };
+  /// Standard feeds keep their icons; any other feed gets a generic one.
+  IconData _feedIcon(rust.FeedInfo feed) => switch (feed.id) {
+    'ongoing' when feed.standard => Icons.play_circle_outline_rounded,
+    'trending' when feed.standard => Icons.trending_up_rounded,
+    'complete' when feed.standard => Icons.check_circle_outline_rounded,
+    'upcoming' when feed.standard => Icons.event_available_outlined,
+    _ => Icons.category_outlined,
+  };
 }
 
 class _CapabilityTab extends StatelessWidget {
@@ -324,16 +315,14 @@ class _ContentResults extends StatelessWidget {
       builder: (context) {
         final items = controller.items.value;
         final isSearching =
-            controller.selectedCapability.value == rust.CapabilityKind.search &&
-            controller.query.value.isNotEmpty;
+            controller.isSearchMode.value && controller.query.value.isNotEmpty;
         final isSearchIdle =
-            controller.selectedCapability.value == rust.CapabilityKind.search &&
-            controller.query.value.isEmpty;
+            controller.isSearchMode.value && controller.query.value.isEmpty;
         final title = isSearching
             ? 'Search results'
             : isSearchIdle
             ? ''
-            : _capabilityLabel(controller.selectedCapability.value);
+            : controller.selectedFeed?.name ?? '';
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
@@ -450,18 +439,6 @@ class _ContentResults extends StatelessWidget {
         );
       },
     );
-  }
-
-  String _capabilityLabel(rust.CapabilityKind? capability) {
-    if (capability == null) return '';
-    return switch (capability) {
-      rust.CapabilityKind.ongoing => 'Ongoing',
-      rust.CapabilityKind.trending => 'Trending',
-      rust.CapabilityKind.complete => 'Complete',
-      rust.CapabilityKind.upcoming => 'Upcoming',
-      rust.CapabilityKind.search => 'Search results',
-      _ => capability.name,
-    };
   }
 }
 

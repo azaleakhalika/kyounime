@@ -191,6 +191,8 @@ rust.ExtensionInfo _extension({
   contentKinds: const [rust.ContentKind.anime],
   capabilities: capabilities,
   allowedOrigins: const [],
+  feeds: const [],
+  layout: const [],
 );
 
 rust.ResolvedMedia _resolved() => const rust.ResolvedMedia(

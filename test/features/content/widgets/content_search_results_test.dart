@@ -255,6 +255,8 @@ rust.ExtensionInfo _source({String id = 'alpha'}) => rust.ExtensionInfo(
   contentKinds: [rust.ContentKind.anime],
   capabilities: [rust.CapabilityKind.search],
   allowedOrigins: [],
+  feeds: [],
+  layout: [],
 );
 
 final class _SearchGateway implements ContentGateway {
@@ -281,10 +283,9 @@ final class _SearchGateway implements ContentGateway {
   Future<List<rust.ExtensionInfo>> listExtensions() async => [];
 
   @override
-  Future<rust.ContentPage> fetchSection({
+  Future<rust.ContentPage> fetchFeed({
     required String extensionId,
-    required rust.ContentKind contentKind,
-    required rust.CapabilityKind capability,
+    required String feedId,
     int page = 1,
   }) async => const rust.ContentPage(items: [], hasNext: false);
 

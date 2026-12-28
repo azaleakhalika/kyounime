@@ -6,6 +6,7 @@ use std::fmt;
 use crate::api::types::*;
 use crate::extension::catalog::CatalogEntry;
 use crate::extension::error::Error;
+use crate::extension::feeds::{self, Component};
 use crate::extension::manager::{BrokenExtension, InstallOutcome, SourceSearch};
 use crate::extension::manifest::{Capability, ContentType, Manifest};
 use crate::extension::models;
@@ -64,13 +65,61 @@ impl From<Capability> for CapabilityKind {
 
 impl From<Manifest> for ExtensionInfo {
     fn from(manifest: Manifest) -> Self {
+        let kinds: Vec<ContentKind> = manifest
+            .content_types
+            .iter()
+            .copied()
+            .map(Into::into)
+            .collect();
+
+        let feeds = manifest
+            .effective_feeds()
+            .into_iter()
+            .map(|feed| FeedInfo {
+                id: feed.id,
+                name: feed.name,
+                standard: feed.standard,
+                content_kinds: match feed.content_type {
+                    Some(content_type) => vec![content_type.into()],
+                    None => kinds.clone(),
+                },
+            })
+            .collect();
+
+        let layout = manifest
+            .layout
+            .map(|layout| layout.sections.into_iter().map(Into::into).collect())
+            .unwrap_or_default();
+
         Self {
             id: manifest.id,
             name: manifest.name,
             version: manifest.version,
-            content_kinds: manifest.content_types.into_iter().map(Into::into).collect(),
+            content_kinds: kinds,
             capabilities: manifest.capabilities.into_iter().map(Into::into).collect(),
             allowed_origins: manifest.allowed_origins,
+            feeds,
+            layout,
+        }
+    }
+}
+
+impl From<Component> for LayoutComponent {
+    fn from(component: Component) -> Self {
+        match component {
+            Component::Carousel => Self::Carousel,
+            Component::Horizontal => Self::Horizontal,
+            Component::Grid => Self::Grid,
+        }
+    }
+}
+
+impl From<feeds::LayoutSection> for LayoutSection {
+    fn from(section: feeds::LayoutSection) -> Self {
+        Self {
+            component: section.component.into(),
+            feed_id: section.feed,
+            title: section.title.map(|title| title.trim().to_owned()),
         }
     }
 }
