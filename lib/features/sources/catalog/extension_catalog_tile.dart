@@ -1,5 +1,7 @@
 import 'package:kyounime/shared/widgets/extension_icon.dart';
+
 import 'extension_repository.dart';
+
 import 'package:kyounime/src/rust/api/types.dart' as rust;
 import 'package:material_ui/material_ui.dart';
 
@@ -62,9 +64,11 @@ class ExtensionCatalogTile extends StatelessWidget {
           children: [
             Text('v${entry.version} · $kinds'),
             if (repositoryName != null)
-              Text(repositoryCount > 1
-                  ? 'Available in $repositoryCount repositories'
-                  : 'From $repositoryName'),
+              Text(
+                repositoryCount > 1
+                    ? 'Available in $repositoryCount repositories'
+                    : 'From $repositoryName',
+              ),
             if (repositoryCount > 1 && onRepositoryChanged != null)
               DropdownButton<String>(
                 isExpanded: true,
@@ -75,7 +79,10 @@ class ExtensionCatalogTile extends StatelessWidget {
                   for (final repository in availableRepositories)
                     DropdownMenuItem(
                       value: repository.url,
-                      child: Text(repository.name, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        repository.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                 ],
                 onChanged: onRepositoryChanged,

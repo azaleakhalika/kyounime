@@ -21,51 +21,57 @@ void main() {
     });
 
     test('loads entries from every configured repository', () async {
-      gateway.listings['https://one.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('alpha')],
-        skipped: 1,
-      );
-      gateway.listings['https://two.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('beta')],
-        skipped: 2,
-      );
+      gateway.listings['https://one.example/catalog.json'] =
+          rust.CatalogListing(extensions: [_entry('alpha')], skipped: 1);
+      gateway.listings['https://two.example/catalog.json'] =
+          rust.CatalogListing(extensions: [_entry('beta')], skipped: 2);
 
       await controller.load();
 
-      expect(controller.extensions.value.map((entry) => entry.id), ['alpha', 'beta']);
+      expect(controller.extensions.value.map((entry) => entry.id), [
+        'alpha',
+        'beta',
+      ]);
       expect(controller.skipped.value, 3);
       expect(controller.repositoryNameFor('alpha'), 'One');
       expect(controller.repositoryNameFor('beta'), 'Two');
     });
 
-    test('collapses duplicate ids and keeps the saved repository origin', () async {
-      gateway.listings['https://one.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('alpha', version: '1.0.0')],
-        skipped: 0,
-      );
-      gateway.listings['https://two.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('alpha', version: '2.0.0')],
-        skipped: 0,
-      );
-      repositories.origins['alpha'] = 'https://two.example/catalog.json';
+    test(
+      'collapses duplicate ids and keeps the saved repository origin',
+      () async {
+        gateway.listings['https://one.example/catalog.json'] =
+            rust.CatalogListing(
+              extensions: [_entry('alpha', version: '1.0.0')],
+              skipped: 0,
+            );
+        gateway.listings['https://two.example/catalog.json'] =
+            rust.CatalogListing(
+              extensions: [_entry('alpha', version: '2.0.0')],
+              skipped: 0,
+            );
+        repositories.origins['alpha'] = 'https://two.example/catalog.json';
 
-      await controller.load();
+        await controller.load();
 
-      expect(controller.extensions.value, hasLength(1));
-      expect(controller.extensions.value.single.version, '2.0.0');
-      expect(controller.repositoryNameFor('alpha'), 'Two');
-      expect(controller.repositoryCountFor('alpha'), 2);
-    });
+        expect(controller.extensions.value, hasLength(1));
+        expect(controller.extensions.value.single.version, '2.0.0');
+        expect(controller.repositoryNameFor('alpha'), 'Two');
+        expect(controller.repositoryCountFor('alpha'), 2);
+      },
+    );
 
     test('first configured repository wins when no origin is saved', () async {
-      gateway.listings['https://one.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('alpha', version: '1.0.0')],
-        skipped: 0,
-      );
-      gateway.listings['https://two.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('alpha', version: '2.0.0')],
-        skipped: 0,
-      );
+      gateway.listings['https://one.example/catalog.json'] =
+          rust.CatalogListing(
+            extensions: [_entry('alpha', version: '1.0.0')],
+            skipped: 0,
+          );
+      gateway.listings['https://two.example/catalog.json'] =
+          rust.CatalogListing(
+            extensions: [_entry('alpha', version: '2.0.0')],
+            skipped: 0,
+          );
 
       await controller.load();
 
@@ -73,43 +79,59 @@ void main() {
       expect(controller.repositoryNameFor('alpha'), 'One');
     });
 
-    test('lets the user choose between repositories publishing the same id', () async {
-      gateway.listings['https://one.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('alpha', version: '1.0.0')],
-        skipped: 0,
-      );
-      gateway.listings['https://two.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('alpha', version: '2.0.0')],
-        skipped: 0,
-      );
+    test(
+      'lets the user choose between repositories publishing the same id',
+      () async {
+        gateway.listings['https://one.example/catalog.json'] =
+            rust.CatalogListing(
+              extensions: [_entry('alpha', version: '1.0.0')],
+              skipped: 0,
+            );
+        gateway.listings['https://two.example/catalog.json'] =
+            rust.CatalogListing(
+              extensions: [_entry('alpha', version: '2.0.0')],
+              skipped: 0,
+            );
 
-      await controller.load();
-      controller.selectRepository('alpha', 'https://two.example/catalog.json');
+        await controller.load();
+        controller.selectRepository(
+          'alpha',
+          'https://two.example/catalog.json',
+        );
 
-      expect(controller.extensions.value.single.version, '2.0.0');
-      expect(controller.repositoryNameFor('alpha'), 'Two');
-      final result = await controller.install(controller.extensions.value.single);
-      expect(result, isNotNull);
-      expect(gateway.installUrls, ['https://two.example/catalog.json']);
-    });
+        expect(controller.extensions.value.single.version, '2.0.0');
+        expect(controller.repositoryNameFor('alpha'), 'Two');
+        final result = await controller.install(
+          controller.extensions.value.single,
+        );
+        expect(result, isNotNull);
+        expect(gateway.installUrls, ['https://two.example/catalog.json']);
+      },
+    );
 
-    test('installs from the selected repository and persists its origin', () async {
-      gateway.listings['https://one.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('alpha')],
-        skipped: 0,
-      );
-      await controller.load();
+    test(
+      'installs from the selected repository and persists its origin',
+      () async {
+        gateway.listings['https://one.example/catalog.json'] =
+            rust.CatalogListing(extensions: [_entry('alpha')], skipped: 0);
+        await controller.load();
 
-      final result = await controller.install(controller.extensions.value.single);
+        final result = await controller.install(
+          controller.extensions.value.single,
+        );
 
-      expect(result, isNotNull);
-      expect(gateway.installedIds, ['alpha']);
-      expect(gateway.installUrls, ['https://one.example/catalog.json']);
-      expect(repositories.origins['alpha'], 'https://one.example/catalog.json');
-      expect(controller.notice.value, contains('Installed alpha'));
-      expect(controller.extensions.value.single.installedVersion, '1.0.0');
-      expect(controller.changedInstalled, isTrue);
-    });
+        expect(result, isNotNull);
+        expect(gateway.installedIds, ['alpha']);
+        expect(gateway.installUrls, ['https://one.example/catalog.json']);
+        expect(
+          repositories.origins['alpha'],
+          'https://one.example/catalog.json',
+        );
+        expect(controller.notice.value, contains('Installed alpha'));
+        expect(controller.extensions.value.single.installedVersion, '1.0.0');
+        expect(controller.changedInstalled, isTrue);
+      },
+    );
 
     test('exposes load errors without leaving loading state active', () async {
       gateway.fetchError = StateError('offline');
@@ -121,14 +143,14 @@ void main() {
     });
 
     test('captures installation errors', () async {
-      gateway.listings['https://one.example/catalog.json'] = rust.CatalogListing(
-        extensions: [_entry('alpha')],
-        skipped: 0,
-      );
+      gateway.listings['https://one.example/catalog.json'] =
+          rust.CatalogListing(extensions: [_entry('alpha')], skipped: 0);
       gateway.installError = StateError('checksum');
       await controller.load();
 
-      final result = await controller.install(controller.extensions.value.single);
+      final result = await controller.install(
+        controller.extensions.value.single,
+      );
 
       expect(result, isNull);
       expect(controller.error.value, isA<StateError>());
@@ -136,13 +158,23 @@ void main() {
       expect(controller.installingId.value, isNull);
     });
 
-    test('adds and removes repositories through the repository gateway', () async {
-      await controller.addRepository(name: 'Three', url: 'https://three.example/catalog.json');
-      expect(repositories.items.map((item) => item.name), ['One', 'Two', 'Three']);
+    test(
+      'adds and removes repositories through the repository gateway',
+      () async {
+        await controller.addRepository(
+          name: 'Three',
+          url: 'https://three.example/catalog.json',
+        );
+        expect(repositories.items.map((item) => item.name), [
+          'One',
+          'Two',
+          'Three',
+        ]);
 
-      await controller.removeRepository('https://two.example/catalog.json');
-      expect(repositories.items.map((item) => item.name), ['One', 'Three']);
-    });
+        await controller.removeRepository('https://two.example/catalog.json');
+        expect(repositories.items.map((item) => item.name), ['One', 'Three']);
+      },
+    );
   });
 }
 
@@ -169,7 +201,8 @@ final class _FakeGateway implements ExtensionCatalogGateway {
   @override
   Future<rust.CatalogListing> fetchCatalog({String? catalogUrl}) async {
     if (fetchError case final error?) throw error;
-    return listings[catalogUrl] ?? const rust.CatalogListing(extensions: [], skipped: 0);
+    return listings[catalogUrl] ??
+        const rust.CatalogListing(extensions: [], skipped: 0);
   }
 
   @override
@@ -194,8 +227,14 @@ final class _FakeGateway implements ExtensionCatalogGateway {
 
 final class _FakeRepositories implements ExtensionRepositoryGateway {
   List<ExtensionRepository> items = [
-    const ExtensionRepository(name: 'One', url: 'https://one.example/catalog.json'),
-    const ExtensionRepository(name: 'Two', url: 'https://two.example/catalog.json'),
+    const ExtensionRepository(
+      name: 'One',
+      url: 'https://one.example/catalog.json',
+    ),
+    const ExtensionRepository(
+      name: 'Two',
+      url: 'https://two.example/catalog.json',
+    ),
   ];
   final Map<String, String> origins = {};
 
@@ -216,7 +255,10 @@ final class _FakeRepositories implements ExtensionRepositoryGateway {
   }
 
   @override
-  Future<List<ExtensionRepository>> add({required String name, required String url}) async {
+  Future<List<ExtensionRepository>> add({
+    required String name,
+    required String url,
+  }) async {
     items = [...items, ExtensionRepository(name: name, url: url)];
     return items;
   }

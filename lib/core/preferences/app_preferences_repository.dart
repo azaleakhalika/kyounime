@@ -14,8 +14,7 @@ abstract interface class AppPreferencesStore {
 }
 
 /// Stores preferences in the existing Rust-backed key-value persistence.
-final class ExtensionServiceAppPreferencesStore
-    implements AppPreferencesStore {
+final class ExtensionServiceAppPreferencesStore implements AppPreferencesStore {
   const ExtensionServiceAppPreferencesStore(this._service);
 
   final ExtensionService _service;
@@ -32,7 +31,8 @@ final class ExtensionServiceAppPreferencesStore
 final class AppPreferencesRepository {
   AppPreferencesRepository({AppPreferencesStore? store})
     : _store =
-          store ?? ExtensionServiceAppPreferencesStore(ExtensionService.instance);
+          store ??
+          ExtensionServiceAppPreferencesStore(ExtensionService.instance);
 
   final AppPreferencesStore _store;
 

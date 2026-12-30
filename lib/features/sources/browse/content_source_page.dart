@@ -492,8 +492,7 @@ class _LayoutSections extends StatelessWidget {
         );
         final nothing = sections.every(
           (section) => section.isGrid
-              ? controller.items.value.isEmpty &&
-                    controller.error.value == null
+              ? controller.items.value.isEmpty && controller.error.value == null
               : section.items.value.isEmpty && section.error.value == null,
         );
 

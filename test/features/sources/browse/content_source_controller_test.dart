@@ -225,10 +225,11 @@ void main() {
         await controller.initialize();
 
         expect(controller.usesLayout, isTrue);
-        expect(
-          controller.sections.value.map((section) => section.title),
-          ['Trending', 'Pilihan', 'Terbaru'],
-        );
+        expect(controller.sections.value.map((section) => section.title), [
+          'Trending',
+          'Pilihan',
+          'Terbaru',
+        ]);
         expect(gateway.requestedFeeds, ['trending', 'popular', 'ongoing']);
         expect(gateway.maxInFlight, 1);
 

@@ -93,12 +93,18 @@ class ExtensionInstalledTile extends StatelessWidget {
                   if (action == 'uninstall') onUninstall();
                 },
                 itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Edit extension')),
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('Edit extension'),
+                  ),
                   PopupMenuItem(
                     value: 'toggle',
                     child: Text(isEnabled ? 'Disable' : 'Enable'),
                   ),
-                  const PopupMenuItem(value: 'uninstall', child: Text('Uninstall')),
+                  const PopupMenuItem(
+                    value: 'uninstall',
+                    child: Text('Uninstall'),
+                  ),
                 ],
                 child: Padding(
                   padding: const EdgeInsets.all(8),

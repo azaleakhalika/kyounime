@@ -76,9 +76,11 @@ final class ContentFailure implements Exception {
       rust.ErrorKind.workerStopped => ContentFailureCategory.extension,
       rust.ErrorKind.mediaResolve => ContentFailureCategory.network,
       _ when extensionFailure != null => ContentFailureCategory.extension,
-      _ when cause is SocketException ||
-          cause is HttpException ||
-          cause is TimeoutException => ContentFailureCategory.network,
+      _
+          when cause is SocketException ||
+              cause is HttpException ||
+              cause is TimeoutException =>
+        ContentFailureCategory.network,
       _ when cause is FormatException => ContentFailureCategory.parsing,
       _ => ContentFailureCategory.application,
     };
@@ -102,9 +104,11 @@ final class ContentFailure implements Exception {
       rust.ErrorKind.unsupportedMedia ||
       rust.ErrorKind.invalidCatalog ||
       rust.ErrorKind.checksumMismatch => false,
-      _ when cause is SocketException ||
-          cause is HttpException ||
-          cause is TimeoutException => true,
+      _
+          when cause is SocketException ||
+              cause is HttpException ||
+              cause is TimeoutException =>
+        true,
       _ when cause is FormatException => false,
       _ => true,
     };
@@ -120,27 +124,21 @@ final class ContentFailure implements Exception {
         'This source took too long to respond. Try again.',
       rust.ErrorKind.workerStopped =>
         'This source stopped unexpectedly. Try again.',
-      rust.ErrorKind.script =>
-        'This source failed while processing the request. It may need an update.',
+      rust.ErrorKind.script => 'This source failed while processing the request. It may need an update.',
       rust.ErrorKind.invalidManifest ||
       rust.ErrorKind.invalidPackage ||
       rust.ErrorKind.missingExport =>
         'This extension could not be loaded correctly. Reinstall or update it.',
-      rust.ErrorKind.incompatible =>
-        'This extension requires a newer app version. Update the app or choose another source.',
+      rust.ErrorKind.incompatible => 'This extension requires a newer app version. Update the app or choose another source.',
       rust.ErrorKind.unsupportedMedia =>
         'This media server is not supported. Choose another server.',
-      rust.ErrorKind.mediaResolve =>
-        'The selected media server could not be resolved. Choose another server or try again.',
+      rust.ErrorKind.mediaResolve => 'The selected media server could not be resolved. Choose another server or try again.',
       _ => switch (category) {
-        ContentFailureCategory.extension =>
-          'This source could not provide the requested content. It may be outdated or unavailable.',
+        ContentFailureCategory.extension => 'This source could not provide the requested content. It may be outdated or unavailable.',
         ContentFailureCategory.network =>
           'Could not reach the source. Check your connection and try again.',
-        ContentFailureCategory.parsing =>
-          'The source returned data that could not be read. The extension may need an update.',
-        ContentFailureCategory.application =>
-          'Something went wrong in the app while loading this content. Please try again.',
+        ContentFailureCategory.parsing => 'The source returned data that could not be read. The extension may need an update.',
+        ContentFailureCategory.application => 'Something went wrong in the app while loading this content. Please try again.',
       },
     };
 

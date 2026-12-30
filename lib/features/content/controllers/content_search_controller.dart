@@ -214,11 +214,7 @@ final class ContentSearchController {
     required int page,
   }) {
     return genreId == null
-        ? _gateway.search(
-            extensionId: source.id,
-            query: query,
-            page: page,
-          )
+        ? _gateway.search(extensionId: source.id, query: query, page: page)
         : _genreGateway!.searchByGenre(
             extensionId: source.id,
             genreId: genreId,

@@ -141,7 +141,10 @@ class ExtensionService {
       final decoded = jsonDecode(stored);
       if (decoded is! List) throw const FormatException('Expected a list.');
       final requested = decoded.whereType<String>().toSet();
-      final installed = rust.listExtensions().map((extension) => extension.id).toSet();
+      final installed = rust
+          .listExtensions()
+          .map((extension) => extension.id)
+          .toSet();
       _disabledExtensionIds
         ..clear()
         ..addAll(requested.intersection(installed));
@@ -167,7 +170,9 @@ class ExtensionService {
 
   Future<void> _removeCatalogOrigin(String id) async {
     try {
-      final stored = await rust_persistence.getPreference(key: _catalogOriginsKey);
+      final stored = await rust_persistence.getPreference(
+        key: _catalogOriginsKey,
+      );
       if (stored == null || stored.isEmpty) return;
       final decoded = jsonDecode(stored);
       if (decoded is! Map || !decoded.containsKey(id)) return;
@@ -475,7 +480,9 @@ class ExtensionService {
   Future<types.InstallResult> installExtension(List<int> package) {
     _requireInitialized();
     return _enqueueMutation(() async {
-      final result = await _guard(() => rust.installExtension(package: package));
+      final result = await _guard(
+        () => rust.installExtension(package: package),
+      );
       await _removeCatalogOrigin(result.extension_.id);
       return result;
     });
@@ -484,7 +491,9 @@ class ExtensionService {
   Future<types.InstallResult> installExtensionFromFile(String path) {
     _requireInitialized();
     return _enqueueMutation(() async {
-      final result = await _guard(() => rust.installExtensionFromFile(path: path));
+      final result = await _guard(
+        () => rust.installExtensionFromFile(path: path),
+      );
       await _removeCatalogOrigin(result.extension_.id);
       return result;
     });
@@ -560,11 +569,8 @@ class ExtensionService {
   }) {
     _requireInitialized();
     return _guard(
-      () => rust.fetchFeed(
-        extensionId: extensionId,
-        feedId: feedId,
-        page: page,
-      ),
+      () =>
+          rust.fetchFeed(extensionId: extensionId, feedId: feedId, page: page),
     );
   }
 
@@ -589,10 +595,8 @@ class ExtensionService {
   }) {
     _requireInitialized();
     return _guard(
-      () => rust.fetchGenres(
-        extensionId: extensionId,
-        contentKind: contentKind,
-      ),
+      () =>
+          rust.fetchGenres(extensionId: extensionId, contentKind: contentKind),
     );
   }
 

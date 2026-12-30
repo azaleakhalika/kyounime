@@ -55,9 +55,10 @@ class ContentSection extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
-                    onPressed: controller.sourceFailures.value.any(
-                      (failure) => failure.retryable,
-                    )
+                    onPressed:
+                        controller.sourceFailures.value.any(
+                          (failure) => failure.retryable,
+                        )
                         ? controller.refresh
                         : null,
                     icon: const Icon(Icons.warning_amber_rounded),

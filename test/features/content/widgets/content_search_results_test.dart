@@ -126,27 +126,31 @@ void main() {
       expect(find.text('Load more'), findsNothing);
     });
 
-    testWidgets('keeps current results and offers retry after next-page failure', (
-      tester,
-    ) async {
-      gateway.enqueue().complete(
-        const rust.ContentPage(
-          items: [rust.ContentSummary(id: 'first', title: 'First result')],
-          hasNext: true,
-        ),
-      );
-      controller.updateQuery('frieren');
-      await controller.submit();
+    testWidgets(
+      'keeps current results and offers retry after next-page failure',
+      (tester) async {
+        gateway.enqueue().complete(
+          const rust.ContentPage(
+            items: [rust.ContentSummary(id: 'first', title: 'First result')],
+            hasNext: true,
+          ),
+        );
+        controller.updateQuery('frieren');
+        await controller.submit();
 
-      await tester.pumpWidget(_app(controller, tappedEntries));
-      gateway.failure = StateError('network unavailable');
-      await tester.tap(find.text('Load more'));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(_app(controller, tappedEntries));
+        gateway.failure = StateError('network unavailable');
+        await tester.tap(find.text('Load more'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('First result'), findsOneWidget);
-      expect(find.textContaining('Could not load the next page.'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-    });
+        expect(find.text('First result'), findsOneWidget);
+        expect(
+          find.textContaining('Could not load the next page.'),
+          findsOneWidget,
+        );
+        expect(find.text('Retry'), findsOneWidget);
+      },
+    );
 
     testWidgets('hides the search section when no request is active', (
       tester,

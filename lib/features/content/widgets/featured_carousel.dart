@@ -119,7 +119,6 @@ class CarouselSection extends StatelessWidget {
   }
 }
 
-
 /// The placeholder shown while a featured carousel loads.
 class FeaturedCarouselSkeleton extends StatelessWidget {
   const FeaturedCarouselSkeleton({super.key});

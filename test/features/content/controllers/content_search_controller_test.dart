@@ -182,16 +182,15 @@ void main() {
         items: [const rust.ContentSummary(id: 'one', title: 'One')],
         hasNext: true,
       );
-      gateway.searchPages[2] = const rust.ContentPage(
-        items: [],
-        hasNext: true,
-      );
+      gateway.searchPages[2] = const rust.ContentPage(items: [], hasNext: true);
 
       controller.updateQuery('frieren');
       await controller.submit();
       await controller.loadMore();
 
-      expect(controller.results.value.map((entry) => entry.content.id), ['one']);
+      expect(controller.results.value.map((entry) => entry.content.id), [
+        'one',
+      ]);
       expect(controller.hasNext.value, isFalse);
       await controller.loadMore();
       expect(gateway.searchCalls, hasLength(2));
@@ -210,7 +209,9 @@ void main() {
 
       await controller.loadMore();
 
-      expect(controller.results.value.map((entry) => entry.content.id), ['one']);
+      expect(controller.results.value.map((entry) => entry.content.id), [
+        'one',
+      ]);
       expect(controller.page.value, 1);
       expect(controller.hasNext.value, isTrue);
       expect(controller.error.value, isA<ContentFailure>());

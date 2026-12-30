@@ -31,12 +31,15 @@ final class ExtensionRepository {
         uri.hasFragment) {
       throw FormatException('Repository URL must be a valid HTTPS URL.');
     }
-    return uri.replace(path: uri.path.replaceFirst(RegExp(r'/+$'), '')).toString();
+    return uri
+        .replace(path: uri.path.replaceFirst(RegExp(r'/+$'), ''))
+        .toString();
   }
 
   static List<ExtensionRepository> decodeList(String value) {
     final decoded = jsonDecode(value);
-    if (decoded is! List) throw const FormatException('Expected a repository list.');
+    if (decoded is! List)
+      throw const FormatException('Expected a repository list.');
     final repositories = <ExtensionRepository>[];
     final seen = <String>{};
     for (final item in decoded) {
@@ -47,5 +50,7 @@ final class ExtensionRepository {
   }
 
   static String encodeList(Iterable<ExtensionRepository> repositories) =>
-      jsonEncode(repositories.map((repository) => repository.toJson()).toList());
+      jsonEncode(
+        repositories.map((repository) => repository.toJson()).toList(),
+      );
 }

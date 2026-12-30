@@ -8,6 +8,7 @@ import 'package:kyounime/features/content/widgets/featured_carousel.dart';
 import 'package:kyounime/shared/widgets/compact_card.dart';
 import 'package:kyounime/src/rust/api/types.dart' as rust;
 import 'package:material_ui/material_ui.dart';
+
 import '../../../support/feed_fixtures.dart';
 
 void main() {
@@ -31,9 +32,7 @@ void main() {
       final initialization = controller.initialize([_source()]);
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: CarouselSection(controller: controller),
-          ),
+          home: Scaffold(body: CarouselSection(controller: controller)),
         ),
       );
       await tester.pump();
@@ -50,7 +49,9 @@ void main() {
     },
   );
 
-  testWidgets('featured skeleton uses the featured card height', (tester) async {
+  testWidgets('featured skeleton uses the featured card height', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(

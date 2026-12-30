@@ -44,7 +44,9 @@ class StorageService {
     final support = await _supportDirectoryProvider();
     final temporary = await _temporaryDirectoryProvider();
 
-    final database = File('${support.path}${Platform.pathSeparator}kyounime.db');
+    final database = File(
+      '${support.path}${Platform.pathSeparator}kyounime.db',
+    );
     final extensions = Directory(
       '${support.path}${Platform.pathSeparator}extensions',
     );
@@ -88,10 +90,7 @@ class StorageService {
       recursive: true,
       followLinks: false,
     )) {
-      if (await FileSystemEntity.type(
-            entity.path,
-            followLinks: false,
-          ) ==
+      if (await FileSystemEntity.type(entity.path, followLinks: false) ==
           FileSystemEntityType.file) {
         total += await File(entity.path).length();
       }

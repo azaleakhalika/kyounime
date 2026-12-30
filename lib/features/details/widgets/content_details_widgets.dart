@@ -479,11 +479,7 @@ class DetailsEmptyPanel extends StatelessWidget {
 }
 
 class DetailsFailurePanel extends StatelessWidget {
-  const DetailsFailurePanel({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const DetailsFailurePanel({super.key, required this.message, this.onRetry});
   final String message;
   final VoidCallback? onRetry;
 
