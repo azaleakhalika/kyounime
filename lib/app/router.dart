@@ -181,6 +181,7 @@ final appRouter = GoRouter(
         contentKind: state.uri.queryParameters['kind'] == 'manga'
             ? rust.ContentKind.manga
             : rust.ContentKind.anime,
+        initialFeedId: state.uri.queryParameters['feed'],
       ),
     ),
     GoRoute(

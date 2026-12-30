@@ -190,6 +190,197 @@ void main() {
       expect(controller.error.value, isA<ContentFailure>());
       expect(controller.isLoading.value, isFalse);
     });
+
+    group('layout', () {
+      const popular = rust.FeedInfo(
+        id: 'popular',
+        name: 'Terpopuler',
+        standard: false,
+        contentKinds: [rust.ContentKind.anime],
+      );
+      const sections = [
+        rust.LayoutSection(
+          component: rust.LayoutComponent.carousel,
+          feedId: 'trending',
+        ),
+        rust.LayoutSection(
+          component: rust.LayoutComponent.horizontal,
+          feedId: 'popular',
+          title: 'Pilihan',
+        ),
+        rust.LayoutSection(
+          component: rust.LayoutComponent.grid,
+          feedId: 'ongoing',
+          title: 'Terbaru',
+        ),
+      ];
+
+      setUp(() {
+        gateway.installed = [
+          _extension(feeds: const [popular], layout: sections),
+        ];
+      });
+
+      test('loads the layout top to bottom, one call at a time', () async {
+        await controller.initialize();
+
+        expect(controller.usesLayout, isTrue);
+        expect(
+          controller.sections.value.map((section) => section.title),
+          ['Trending', 'Pilihan', 'Terbaru'],
+        );
+        expect(gateway.requestedFeeds, ['trending', 'popular', 'ongoing']);
+        expect(gateway.maxInFlight, 1);
+
+        final byFeed = {
+          for (final section in controller.sections.value)
+            section.feed.id: section,
+        };
+
+        expect(byFeed['trending']!.items.value.map((i) => i.id), [
+          'trending-1',
+        ]);
+        expect(byFeed['popular']!.hasLoaded.value, isTrue);
+        expect(byFeed['popular']!.hasNext.value, isTrue);
+
+        // The grid is the controller's own list.
+        expect(controller.gridSection?.feed.id, 'ongoing');
+        expect(controller.selectedFeedId.value, 'ongoing');
+        expect(controller.items.value.map((i) => i.id), ['ongoing-1']);
+        expect(controller.isLoading.value, isFalse);
+      });
+
+      test('a section that fails does not stop the others', () async {
+        gateway.failingFeeds.add('popular');
+
+        await controller.initialize();
+
+        final failed = controller.sections.value[1];
+
+        expect(failed.error.value, isA<ContentFailure>());
+        expect(failed.hasLoaded.value, isFalse);
+        expect(controller.sections.value[0].hasLoaded.value, isTrue);
+        expect(controller.items.value.map((i) => i.id), ['ongoing-1']);
+
+        gateway.failingFeeds.clear();
+        await controller.retrySection(failed);
+
+        expect(failed.error.value, isNull);
+        expect(failed.items.value.map((i) => i.id), ['popular-1']);
+        expect(gateway.maxInFlight, 1);
+      });
+
+      test('a search replaces the layout; clearing it restores it', () async {
+        await controller.initialize();
+        await controller.search('frieren');
+
+        expect(controller.isSearchMode.value, isTrue);
+        expect(controller.usesLayout, isTrue);
+        expect(controller.items.value.map((i) => i.id), ['search-1']);
+
+        await controller.search('');
+
+        expect(controller.isSearchMode.value, isFalse);
+        expect(controller.selectedFeedId.value, 'ongoing');
+        expect(controller.items.value.map((i) => i.id), ['ongoing-1']);
+        expect(
+          gateway.requestedFeeds.where((feed) => feed == 'trending'),
+          hasLength(1),
+        );
+      });
+
+      test('refresh reloads every section', () async {
+        await controller.initialize();
+        gateway.requestedFeeds.clear();
+
+        await controller.refresh();
+
+        expect(gateway.requestedFeeds, ['trending', 'popular', 'ongoing']);
+        expect(gateway.maxInFlight, 1);
+      });
+
+      test('a layout without a grid has no main list', () async {
+        gateway.installed = [
+          _extension(
+            layout: const [
+              rust.LayoutSection(
+                component: rust.LayoutComponent.carousel,
+                feedId: 'trending',
+              ),
+            ],
+          ),
+        ];
+
+        await controller.initialize();
+
+        expect(controller.usesLayout, isTrue);
+        expect(controller.gridSection, isNull);
+        expect(controller.selectedFeedId.value, isNull);
+        expect(controller.items.value, isEmpty);
+        expect(gateway.requestedFeeds, ['trending']);
+      });
+
+      test('drops sections for another kind; no sections means tabs', () async {
+        gateway.installed = [
+          _extension(
+            contentKinds: const [
+              rust.ContentKind.anime,
+              rust.ContentKind.manga,
+            ],
+            feeds: const [
+              rust.FeedInfo(
+                id: 'chapters',
+                name: 'Bab baru',
+                standard: false,
+                contentKinds: [rust.ContentKind.manga],
+              ),
+            ],
+            layout: const [
+              rust.LayoutSection(
+                component: rust.LayoutComponent.grid,
+                feedId: 'chapters',
+              ),
+            ],
+          ),
+        ];
+
+        await controller.initialize();
+
+        expect(controller.usesLayout, isFalse);
+        expect(controller.selectedFeedId.value, 'ongoing');
+      });
+
+      test('"See all" opens one feed in the tab view', () async {
+        controller.dispose();
+        controller = ContentSourceController(
+          extensionId: 'alpha',
+          gateway: gateway,
+          contentKind: rust.ContentKind.anime,
+          initialFeedId: 'popular',
+        );
+
+        await controller.initialize();
+
+        expect(controller.usesLayout, isFalse);
+        expect(controller.selectedFeedId.value, 'popular');
+        expect(gateway.requestedFeeds, ['popular']);
+      });
+
+      test('the layout can be turned off', () async {
+        controller.dispose();
+        controller = ContentSourceController(
+          extensionId: 'alpha',
+          gateway: gateway,
+          contentKind: rust.ContentKind.anime,
+          useLayout: false,
+        );
+
+        await controller.initialize();
+
+        expect(controller.usesLayout, isFalse);
+        expect(controller.selectedFeedId.value, 'ongoing');
+      });
+    });
   });
 }
 
@@ -201,6 +392,7 @@ rust.ExtensionInfo _extension({
     rust.CapabilityKind.search,
   ],
   List<rust.FeedInfo> feeds = const [],
+  List<rust.LayoutSection> layout = const [],
 }) => rust.ExtensionInfo(
   id: 'alpha',
   name: 'Alpha',
@@ -209,7 +401,7 @@ rust.ExtensionInfo _extension({
   capabilities: capabilities,
   allowedOrigins: const [],
   feeds: [...standardFeedsFor(capabilities, contentKinds), ...feeds],
-  layout: const [],
+  layout: layout,
 );
 
 rust.ContentSummary _summary(String id) =>
@@ -228,6 +420,13 @@ final class _FakeGateway implements ContentGateway {
   final List<String> searchQueries = [];
   Object? ongoingError;
 
+  /// Calls in flight at once, and the most there ever were.
+  int inFlight = 0;
+  int maxInFlight = 0;
+
+  /// Feeds that fail with an error instead of answering.
+  final Set<String> failingFeeds = {};
+
   @override
   Future<List<rust.ExtensionInfo>> listExtensions() async => installed;
 
@@ -238,7 +437,24 @@ final class _FakeGateway implements ContentGateway {
     int page = 1,
   }) async {
     requestedFeeds.add(feedId);
+    inFlight++;
+    if (inFlight > maxInFlight) maxInFlight = inFlight;
 
+    try {
+      // Yield, so a second call started meanwhile would show up in inFlight.
+      await Future<void>.delayed(Duration.zero);
+
+      if (failingFeeds.contains(feedId)) {
+        throw StateError('$feedId failed');
+      }
+
+      return _feed(feedId, page);
+    } finally {
+      inFlight--;
+    }
+  }
+
+  rust.ContentPage _feed(String feedId, int page) {
     switch (feedId) {
       case 'ongoing':
         ongoingPages.add(page);

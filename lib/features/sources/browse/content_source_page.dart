@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:kyounime/core/extensions/content_failure.dart';
+import 'package:kyounime/features/content/widgets/featured_carousel.dart';
+import 'package:kyounime/features/content/widgets/poster_row.dart';
 import 'package:kyounime/shared/theme/app_colors.dart';
 import 'package:kyounime/shared/widgets/compact_card.dart';
 import 'package:kyounime/shared/widgets/content_page_components.dart';
@@ -10,16 +12,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import 'content_source_controller.dart';
+import 'source_section.dart';
 
 class ContentSourcePage extends StatefulWidget {
   const ContentSourcePage({
     required this.extensionId,
     required this.contentKind,
+    this.initialFeedId,
     super.key,
   });
 
   final String extensionId;
   final rust.ContentKind contentKind;
+
+  /// Opens this feed in the tab view instead of the extension's layout.
+  final String? initialFeedId;
 
   @override
   State<ContentSourcePage> createState() => _ContentSourcePageState();
@@ -35,6 +42,7 @@ class _ContentSourcePageState extends State<ContentSourcePage> {
     controller = ContentSourceController(
       extensionId: widget.extensionId,
       contentKind: widget.contentKind,
+      initialFeedId: widget.initialFeedId,
     );
     _queryController = TextEditingController();
     unawaited(controller.initialize());
@@ -71,7 +79,8 @@ class _ContentSourcePageState extends State<ContentSourcePage> {
                 builder: (context) {
                   if (controller.error.value != null &&
                       (controller.extension.value == null ||
-                          (controller.selectedFeedId.value == null &&
+                          (!controller.usesLayout &&
+                              controller.selectedFeedId.value == null &&
                               !controller.isSearchMode.value))) {
                     final failure = controller.error.value;
                     return _ErrorView(
@@ -93,14 +102,25 @@ class _ContentSourcePageState extends State<ContentSourcePage> {
                     spacing: 18,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _CapabilitySelector(
-                        controller: controller,
-                        queryController: _queryController,
-                      ),
-                      _ContentResults(
-                        controller: controller,
-                        contentKind: widget.contentKind,
-                      ),
+                      if (!controller.usesLayout) ...[
+                        _CapabilitySelector(
+                          controller: controller,
+                          queryController: _queryController,
+                        ),
+                        _ContentResults(
+                          controller: controller,
+                          contentKind: widget.contentKind,
+                        ),
+                      ] else if (controller.isSearchMode.value)
+                        _ContentResults(
+                          controller: controller,
+                          contentKind: widget.contentKind,
+                        )
+                      else
+                        _LayoutSections(
+                          controller: controller,
+                          contentKind: widget.contentKind,
+                        ),
                     ],
                   );
                 },
@@ -304,10 +324,18 @@ class _CapabilityTab extends StatelessWidget {
 }
 
 class _ContentResults extends StatelessWidget {
-  const _ContentResults({required this.controller, required this.contentKind});
+  const _ContentResults({
+    required this.controller,
+    required this.contentKind,
+    this.title,
+  });
 
   final ContentSourceController controller;
   final rust.ContentKind contentKind;
+
+  /// Replaces the selected feed's name above the list. The grid section of a
+  /// layout uses it for the layout's own title.
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -318,11 +346,11 @@ class _ContentResults extends StatelessWidget {
             controller.isSearchMode.value && controller.query.value.isNotEmpty;
         final isSearchIdle =
             controller.isSearchMode.value && controller.query.value.isEmpty;
-        final title = isSearching
+        final heading = isSearching
             ? 'Search results'
             : isSearchIdle
             ? ''
-            : controller.selectedFeed?.name ?? '';
+            : title ?? controller.selectedFeed?.name ?? '';
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
@@ -330,9 +358,9 @@ class _ContentResults extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 14,
             children: [
-              if (title.isNotEmpty)
+              if (heading.isNotEmpty)
                 Text(
-                  title,
+                  heading,
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
@@ -436,6 +464,197 @@ class _ContentResults extends StatelessWidget {
               ],
             ],
           ),
+        );
+      },
+    );
+  }
+}
+
+/// The extension's layout: its sections from the top, each loading and
+/// failing on its own.
+class _LayoutSections extends StatelessWidget {
+  const _LayoutSections({required this.controller, required this.contentKind});
+
+  final ContentSourceController controller;
+  final rust.ContentKind contentKind;
+
+  @override
+  Widget build(BuildContext context) {
+    return SignalBuilder(
+      builder: (context) {
+        final sections = controller.sections.value;
+
+        // One empty state instead of a page of hidden sections.
+        final settled = sections.every(
+          (section) => section.isGrid
+              ? !controller.isLoading.value
+              : section.hasLoaded.value || section.error.value != null,
+        );
+        final nothing = sections.every(
+          (section) => section.isGrid
+              ? controller.items.value.isEmpty &&
+                    controller.error.value == null
+              : section.items.value.isEmpty && section.error.value == null,
+        );
+
+        if (settled && nothing) {
+          return ContentEmptyState(
+            icon: Icons.movie_filter_outlined,
+            title: 'No content available',
+            message: 'This source has no content to show right now.',
+            actionLabel: 'Retry',
+            onAction: controller.refresh,
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 18,
+          children: [
+            for (final section in sections)
+              if (section.isGrid)
+                _ContentResults(
+                  controller: controller,
+                  contentKind: contentKind,
+                  title: section.title,
+                )
+              else
+                _SectionView(
+                  controller: controller,
+                  section: section,
+                  contentKind: contentKind,
+                ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A carousel or horizontal section: page 1 of one feed.
+class _SectionView extends StatelessWidget {
+  const _SectionView({
+    required this.controller,
+    required this.section,
+    required this.contentKind,
+  });
+
+  /// Titles shown in the row or carousel; the rest are behind "See all".
+  static const _previewLimit = 12;
+
+  final ContentSourceController controller;
+  final SourceSection section;
+  final rust.ContentKind contentKind;
+
+  void _openDetails(BuildContext context, String contentId) {
+    context.pushNamed(
+      'content-details',
+      pathParameters: {
+        'extensionId': controller.extensionId,
+        'contentId': contentId,
+      },
+      queryParameters: {'kind': contentKind.name},
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SignalBuilder(
+      builder: (context) {
+        final items = section.items.value;
+        final error = section.error.value;
+        final loading =
+            section.isLoading.value ||
+            (!section.hasLoaded.value && error == null);
+
+        // Nothing to show: hide the section rather than draw an empty box.
+        if (!loading && error == null && items.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
+        final shown = items.take(_previewLimit).toList();
+        final seeAll = section.hasNext.value || items.length > _previewLimit;
+        final isCarousel = section.component == rust.LayoutComponent.carousel;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      section.title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                  if (seeAll && !loading && error == null)
+                    TextButton(
+                      onPressed: () => context.pushNamed(
+                        'content-source',
+                        pathParameters: {'extensionId': controller.extensionId},
+                        queryParameters: {
+                          'kind': contentKind.name,
+                          'feed': section.feed.id,
+                        },
+                      ),
+                      child: const Text('See all'),
+                    ),
+                ],
+              ),
+            ),
+            if (loading)
+              isCarousel
+                  ? const FeaturedCarouselSkeleton()
+                  : const PosterRowSkeleton()
+            else if (error != null)
+              ContentEmptyState(
+                icon: Icons.cloud_off_outlined,
+                title: 'Unable to load ${section.title}',
+                message: error is ContentFailure
+                    ? error.message
+                    : 'Something went wrong while loading this section.',
+                actionLabel: error is ContentFailure && !error.retryable
+                    ? null
+                    : 'Try again',
+                onAction: error is ContentFailure && !error.retryable
+                    ? null
+                    : () => controller.retrySection(section),
+              )
+            else if (isCarousel)
+              FeaturedCarousel(
+                children: [
+                  for (var index = 0; index < shown.length; index++)
+                    FeaturedCard(
+                      title: shown[index].title,
+                      extensionId: controller.extensionId,
+                      imageUrl: shown[index].banner ?? shown[index].poster,
+                      section: section.feed.standard
+                          ? section.feed.id
+                          : section.title,
+                      index: index + 1,
+                      sourceName:
+                          controller.extension.value?.name ??
+                          controller.extensionId,
+                      onTap: () => _openDetails(context, shown[index].id),
+                    ),
+                ],
+              )
+            else
+              PosterRow(
+                itemCount: shown.length,
+                itemBuilder: (context, index) => CompactCard(
+                  content: shown[index],
+                  extensionId: controller.extensionId,
+                  onTap: () => _openDetails(context, shown[index].id),
+                ),
+              ),
+          ],
         );
       },
     );
