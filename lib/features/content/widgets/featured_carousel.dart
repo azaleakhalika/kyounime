@@ -51,19 +51,7 @@ class CarouselSection extends StatelessWidget {
 
               // Keep the loading state visible when switching sources too.
               if (loading)
-                SizedBox(
-                  height: 260,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: 4,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (context, _) => SizedBox(
-                      width: MediaQuery.sizeOf(context).width - 24,
-                      child: const FeaturedCardSkeleton(),
-                    ),
-                  ),
-                )
+                const FeaturedCarouselSkeleton()
               else if (sources.isEmpty)
                 const ContentEmptyState(
                   icon: Icons.extension_off_outlined,
@@ -93,10 +81,10 @@ class CarouselSection extends StatelessWidget {
                   onAction: controller.refresh,
                 )
               else
-                _FeaturedCarousel(
+                FeaturedCarousel(
                   children: [
                     for (var index = 0; index < items.length; index++)
-                      _FeaturedCard(
+                      FeaturedCard(
                         title: items[index].content.title,
                         extensionId: items[index].extension.id,
                         imageUrl:
@@ -131,6 +119,28 @@ class CarouselSection extends StatelessWidget {
   }
 }
 
+
+/// The placeholder shown while a featured carousel loads.
+class FeaturedCarouselSkeleton extends StatelessWidget {
+  const FeaturedCarouselSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 260,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        scrollDirection: Axis.horizontal,
+        itemCount: 4,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, _) => SizedBox(
+          width: MediaQuery.sizeOf(context).width - 24,
+          child: const FeaturedCardSkeleton(),
+        ),
+      ),
+    );
+  }
+}
 
 /// Loading placeholder that mirrors the featured carousel card dimensions.
 class FeaturedCardSkeleton extends StatelessWidget {
@@ -204,16 +214,17 @@ class FeaturedCardSkeleton extends StatelessWidget {
   }
 }
 
-class _FeaturedCarousel extends StatefulWidget {
-  const _FeaturedCarousel({required this.children});
+/// Large cards that swipe sideways, with a page indicator.
+class FeaturedCarousel extends StatefulWidget {
+  const FeaturedCarousel({super.key, required this.children});
 
   final List<Widget> children;
 
   @override
-  State<_FeaturedCarousel> createState() => _FeaturedCarouselState();
+  State<FeaturedCarousel> createState() => _FeaturedCarouselState();
 }
 
-class _FeaturedCarouselState extends State<_FeaturedCarousel> {
+class _FeaturedCarouselState extends State<FeaturedCarousel> {
   late final PageController _controller;
   int _currentPage = 0;
 
@@ -277,8 +288,12 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
   }
 }
 
-class _FeaturedCard extends StatelessWidget {
-  const _FeaturedCard({
+/// One card of a [FeaturedCarousel]. [section] names the list the card comes
+/// from (a standard feed id such as `trending`, or a custom title) and decides
+/// the badge: "SECTION #01".
+class FeaturedCard extends StatelessWidget {
+  const FeaturedCard({
+    super.key,
     required this.title,
     required this.extensionId,
     required this.imageUrl,

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import 'package:kyounime/features/content/controllers/section_controller.dart';
+import 'package:kyounime/features/content/widgets/poster_row.dart';
 import 'package:kyounime/features/content/widgets/source_selector.dart';
 import 'package:kyounime/shared/widgets/compact_card.dart';
 import 'package:kyounime/shared/widgets/content_page_components.dart';
@@ -66,16 +67,7 @@ class ContentSection extends StatelessWidget {
 
               // Keep the loading state visible when switching sources too.
               if (loading)
-                SizedBox(
-                  height: 186,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: 4,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, _) => const CompactCardSkeleton(),
-                  ),
-                )
+                const PosterRowSkeleton()
               else if (sources.isEmpty)
                 const ContentEmptyState(
                   icon: Icons.extension_off_outlined,
@@ -109,32 +101,24 @@ class ContentSection extends StatelessWidget {
                   onAction: controller.refresh,
                 )
               else
-                SizedBox(
-                  height: 186,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (context, index) {
-                      final entry = items[index];
-                      final extensionId = entry.extension.id;
-                      return CompactCard(
-                        content: entry.content,
-                        extensionId: extensionId,
-                        onTap: () => context.pushNamed(
-                          'content-details',
-                          pathParameters: {
-                            'extensionId': extensionId,
-                            'contentId': entry.content.id,
-                          },
-                          queryParameters: {
-                            'kind': controller.contentKind.name,
-                          },
-                        ),
-                      );
-                    },
-                  ),
+                PosterRow(
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final entry = items[index];
+                    final extensionId = entry.extension.id;
+                    return CompactCard(
+                      content: entry.content,
+                      extensionId: extensionId,
+                      onTap: () => context.pushNamed(
+                        'content-details',
+                        pathParameters: {
+                          'extensionId': extensionId,
+                          'contentId': entry.content.id,
+                        },
+                        queryParameters: {'kind': controller.contentKind.name},
+                      ),
+                    );
+                  },
                 ),
             ],
           ),
