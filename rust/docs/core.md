@@ -43,9 +43,10 @@ Keep Flutter-specific code out of `extension/`, and keep helper modules out of
 
 ## How a call works
 
-1. Dart calls e.g. `fetchOngoing(extensionId, page)`.
+1. Dart calls e.g. `fetchFeed(extensionId, feedId, page)`.
 2. The `ExtensionManager` looks the extension up in its **registry**
-   (manifests only, cheap) and checks it declares the capability.
+   (manifests only, cheap) and checks it declares the capability (or offers the
+   feed).
 3. If no live runtime exists, it reads the extension's folder and starts one
    (see below), evicting the least recently used if too many are running.
 4. The call goes over a channel to the extension's **worker thread**, which
@@ -203,7 +204,7 @@ camelCase. "Sync" functions return immediately; the rest return `Future`.
 | Registry (sync) | `listExtensions()`, `listExtensionsSupporting(...)`, `getExtension(id)`, `brokenExtensions()`                            |
 | Install         | `installExtension(package: Uint8List)`, `installExtensionFromFile(path)`, `uninstallExtension(id)`, `rescanExtensions()` |
 | Image headers (sync) | `resolveImageHeaders(extensionId, imageUrl)` → `Map<String, String>` — matching manifest headers for that URL |
-| Use             | `fetchOngoing`, `fetchTrending`, `searchExtension`, `fetchGenres`, `searchByGenre`, `fetchDetails` (includes episodes), `fetchSources`                      |
+| Use             | `fetchFeed` (any listing, see [feeds](extensions/manifest.md#feeds-and-layout)), `searchExtension`, `fetchGenres`, `searchByGenre`, `fetchDetails` (includes episodes), `fetchSources`                      |
 | Catalog         | `defaultCatalogUrl()` (sync), `fetchCatalog(catalogUrl?)` → `CatalogListing`, `installCatalogExtension(catalogUrl?, id)` → `InstallResult`   |
 | Search all      | `searchAllExtensions(query, page, mediaKind, concurrency, timeoutSecs)` → `Stream<SourceSearchResult>`                   |
 | Memory (sync)   | `evictIdleExtensions()`, `unloadAllExtensions()`, `runningExtensionCount()`                                              |

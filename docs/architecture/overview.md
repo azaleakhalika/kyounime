@@ -55,7 +55,7 @@ The extension CLI uses the same Rust extension engine. It is useful for validati
 | `lib/features/details/` | Content details, episodes and chapters. |
 | `lib/features/sources/manager/` | Installed extension management and local ZIP installation. |
 | `lib/features/sources/catalog/` | Online extension catalog and installation workflow. |
-| `lib/features/sources/browse/` | Browsing content provided by an installed extension. |
+| `lib/features/sources/browse/` | Browsing content provided by an installed extension, including the [source page layout](source-layout.md). |
 | `lib/features/sources/editor/` | Editing installed extension files. |
 | `lib/features/player/` | In-app media playback. |
 | `lib/features/playground/` | Developer Playground controller and UI entry point. |
@@ -124,12 +124,14 @@ See [Rust core architecture](../../rust/docs/core.md) for lifecycle, timeout, ne
 
 An extension declares the content types and capabilities it supports in `manifest.json`. Current capability names are:
 
-- `ongoing`
-- `trending`
+- `ongoing`, `trending`, `complete`, `upcoming` (listings, the *standard feeds*)
 - `search` (keyword search)
 - `genres` and `genre_search` (optional, source-aware genre browsing)
 - `details`
 - `media`
+- `resolve` (turns an embed page returned by `media` into a stream; see [media resolution](../../rust/docs/media-resolution.md))
+
+Besides the listing capabilities, a manifest can declare extra listings (`feeds`) and the order and components of its source page (`layout`). See [Source page layout](source-layout.md).
 
 The application should discover available operations from the extension's declared capabilities. It must not assume every extension supports every operation. Genre browsing is available only when both `genres` and `genre_search` are declared; a source may omit both. Genre operations receive the current content kind so Anime and Manga can expose different genre lists.
 
