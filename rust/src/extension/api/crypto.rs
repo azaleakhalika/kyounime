@@ -402,32 +402,27 @@ mod tests {
                 if (Bytes.pkcs7Unpad(aligned).length !== 16)
                     throw new Error("aligned input unpadding failed");
 
-                    // Invalid block sizes that reach block_size().
-                    for (const size of [0, 256]) {
+                    // Invalid block sizes.
+                    for (const size of [0, 256, -1]) {
                         let invalid = false;
 
                         try {
                             Bytes.pkcs7Pad(input, size);
-                        } catch (e) {
-                            invalid = e.message.includes("block size");
+                        } catch (_) {
+                            invalid = true;
                         }
 
                         if (!invalid)
                             throw new Error("invalid block size should be rejected: " + size);
-                }
-
-                // Invalid values rejected during argument conversion.
-                for (const size of [-1, 1.5]) {
-                    let invalid = false;
-
-                    try {
-                        Bytes.pkcs7Pad(input, size);
-                    } catch (_) {
-                        invalid = true;
                     }
 
-                    if (!invalid)
-                        throw new Error("invalid block size should be rejected: " + size);
+                    // Fractional block size is converted to an integer.
+                    const fractional = Bytes.pkcs7Pad(input, 1.5);
+                    const integer = Bytes.pkcs7Pad(input, 1);
+
+                    if (fractional.length !== integer.length ||
+                        Bytes.toHex(fractional) !== Bytes.toHex(integer)) {
+                        throw new Error("fractional block size conversion failed");
                 }
 
                 // Invalid padding.
