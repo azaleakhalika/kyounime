@@ -27,20 +27,23 @@ void main() {
       expect(failure.diagnosticSummary, contains('load section'));
     });
 
-    test('maps invalid extension results to non-retryable parsing failures', () {
-      final failure = ContentFailure.from(
-        const ExtensionFailure(
-          kind: rust.ErrorKind.invalidResult,
-          message: 'expected an object',
-          extensionId: 'alpha',
-        ),
-        operation: ContentOperation.loadDetails,
-      );
+    test(
+      'maps invalid extension results to non-retryable parsing failures',
+      () {
+        final failure = ContentFailure.from(
+          const ExtensionFailure(
+            kind: rust.ErrorKind.invalidResult,
+            message: 'expected an object',
+            extensionId: 'alpha',
+          ),
+          operation: ContentOperation.loadDetails,
+        );
 
-      expect(failure.category, ContentFailureCategory.parsing);
-      expect(failure.retryable, isFalse);
-      expect(failure.message, isNot(contains('expected an object')));
-    });
+        expect(failure.category, ContentFailureCategory.parsing);
+        expect(failure.retryable, isFalse);
+        expect(failure.message, isNot(contains('expected an object')));
+      },
+    );
 
     test('explains when a source is disabled', () {
       final failure = ContentFailure.from(
@@ -74,20 +77,23 @@ void main() {
       expect(failure.message, isNot(contains('TypeError')));
     });
 
-    test('keeps extension timeouts retryable and distinct from network errors', () {
-      final failure = ContentFailure.from(
-        const ExtensionFailure(
-          kind: rust.ErrorKind.timeout,
-          message: 'extension call timed out',
-          extensionId: 'alpha',
-        ),
-        operation: ContentOperation.loadDetails,
-      );
+    test(
+      'keeps extension timeouts retryable and distinct from network errors',
+      () {
+        final failure = ContentFailure.from(
+          const ExtensionFailure(
+            kind: rust.ErrorKind.timeout,
+            message: 'extension call timed out',
+            extensionId: 'alpha',
+          ),
+          operation: ContentOperation.loadDetails,
+        );
 
-      expect(failure.category, ContentFailureCategory.extension);
-      expect(failure.retryable, isTrue);
-      expect(failure.message, contains('too long to respond'));
-    });
+        expect(failure.category, ContentFailureCategory.extension);
+        expect(failure.retryable, isTrue);
+        expect(failure.message, contains('too long to respond'));
+      },
+    );
 
     test('maps socket failures to retryable network failures', () {
       final failure = ContentFailure.from(

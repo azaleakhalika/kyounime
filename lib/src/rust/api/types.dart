@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// A folder in the extensions directory that could not be loaded, with the
 /// reason, so the UI can offer to delete or report it.
@@ -416,6 +416,15 @@ class ExtensionInfo {
   /// Websites the extension may talk to.
   final List<String> allowedOrigins;
 
+  /// The listings the extension offers: one for each listing capability
+  /// (ongoing, trending, complete, upcoming) in the order a source page shows
+  /// them, then the feeds it declares. Read any of them with `fetch_feed`.
+  final List<FeedInfo> feeds;
+
+  /// How the extension wants its source page laid out. Empty means no
+  /// layout: show one tab per feed.
+  final List<LayoutSection> layout;
+
   const ExtensionInfo({
     required this.id,
     required this.name,
@@ -423,6 +432,8 @@ class ExtensionInfo {
     required this.contentKinds,
     required this.capabilities,
     required this.allowedOrigins,
+    required this.feeds,
+    required this.layout,
   });
 
   @override
@@ -432,7 +443,9 @@ class ExtensionInfo {
       version.hashCode ^
       contentKinds.hashCode ^
       capabilities.hashCode ^
-      allowedOrigins.hashCode;
+      allowedOrigins.hashCode ^
+      feeds.hashCode ^
+      layout.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -444,7 +457,9 @@ class ExtensionInfo {
           version == other.version &&
           contentKinds == other.contentKinds &&
           capabilities == other.capabilities &&
-          allowedOrigins == other.allowedOrigins;
+          allowedOrigins == other.allowedOrigins &&
+          feeds == other.feeds &&
+          layout == other.layout;
 }
 
 /// Tuning for the extension manager. See `init_extensions_with`.
@@ -487,6 +502,45 @@ class ExtensionsConfig {
           callTimeoutSecs == other.callTimeoutSecs;
 }
 
+/// A paged list of titles that an extension offers.
+class FeedInfo {
+  /// Pass this to `fetch_feed`. Unique within the extension.
+  final String id;
+
+  /// The extension's name for a declared feed. For a standard feed this is
+  /// an English default; the app shows its own translated label for those.
+  final String name;
+
+  /// One of the four ids with a fixed meaning (`ongoing`, `trending`,
+  /// `complete`, `upcoming`). The Anime and Manga pages are built from these.
+  final bool standard;
+
+  /// The kinds of titles the feed lists: the extension's own content kinds,
+  /// unless a declared feed narrows it to one.
+  final List<ContentKind> contentKinds;
+
+  const FeedInfo({
+    required this.id,
+    required this.name,
+    required this.standard,
+    required this.contentKinds,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ standard.hashCode ^ contentKinds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FeedInfo &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          standard == other.standard &&
+          contentKinds == other.contentKinds;
+}
+
 /// A genre/category exposed by a content source.
 class Genre {
   /// Opaque source-defined identifier, passed back for genre search.
@@ -525,6 +579,49 @@ class InstallResult {
           runtimeType == other.runtimeType &&
           extension_ == other.extension_ &&
           previousVersion == other.previousVersion;
+}
+
+/// What a source page section looks like. The app draws these; an extension
+/// only chooses and orders them.
+enum LayoutComponent {
+  /// Large banners that swipe sideways. Page 1 of the feed.
+  carousel,
+
+  /// Poster cards in a row that scrolls sideways. Page 1 of the feed.
+  horizontal,
+
+  /// Poster cards in columns, every page, with "Load more". Always the
+  /// last section.
+  grid,
+}
+
+/// One section of an extension's source page.
+class LayoutSection {
+  final LayoutComponent component;
+
+  /// A `FeedInfo.id` of the same extension.
+  final String feedId;
+
+  /// Shown above the section. `None` means use the feed's usual label.
+  final String? title;
+
+  const LayoutSection({
+    required this.component,
+    required this.feedId,
+    this.title,
+  });
+
+  @override
+  int get hashCode => component.hashCode ^ feedId.hashCode ^ title.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LayoutSection &&
+          runtimeType == other.runtimeType &&
+          component == other.component &&
+          feedId == other.feedId &&
+          title == other.title;
 }
 
 /// The container or streaming protocol of a resolved stream.

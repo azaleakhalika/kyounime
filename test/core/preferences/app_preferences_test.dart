@@ -30,9 +30,7 @@ void main() {
           ThemeMode.light => 'light',
           ThemeMode.dark => 'dark',
         };
-        final preferences = AppPreferences.fromStorage(
-          themeMode: stored,
-        );
+        final preferences = AppPreferences.fromStorage(themeMode: stored);
 
         expect(preferences.themeMode, mode);
         expect(preferences.storedThemeMode, stored);
@@ -84,24 +82,30 @@ void main() {
     });
   });
 
-  test('controller restores and persists player and reader preferences', () async {
-    final store = _MemoryPreferencesStore()
-      ..values['player.playback_speed'] = '1.25';
-    final controller = AppPreferencesController(
-      repository: AppPreferencesRepository(store: store),
-    );
+  test(
+    'controller restores and persists player and reader preferences',
+    () async {
+      final store = _MemoryPreferencesStore()
+        ..values['player.playback_speed'] = '1.25';
+      final controller = AppPreferencesController(
+        repository: AppPreferencesRepository(store: store),
+      );
 
-    await controller.initialize();
-    expect(controller.preferences.value.playbackSpeed, 1.25);
+      await controller.initialize();
+      expect(controller.preferences.value.playbackSpeed, 1.25);
 
-    await controller.setPlaybackSpeed(2);
-    await controller.setReaderPageSpacing(ReaderPageSpacing.compact);
+      await controller.setPlaybackSpeed(2);
+      await controller.setReaderPageSpacing(ReaderPageSpacing.compact);
 
-    expect(controller.preferences.value.playbackSpeed, 2);
-    expect(controller.preferences.value.readerPageSpacing, ReaderPageSpacing.compact);
-    expect(store.values['player.playback_speed'], '2.0');
-    expect(store.values['reader.page_spacing'], 'compact');
-  });
+      expect(controller.preferences.value.playbackSpeed, 2);
+      expect(
+        controller.preferences.value.readerPageSpacing,
+        ReaderPageSpacing.compact,
+      );
+      expect(store.values['player.playback_speed'], '2.0');
+      expect(store.values['reader.page_spacing'], 'compact');
+    },
+  );
 }
 
 final class _MemoryPreferencesStore implements AppPreferencesStore {

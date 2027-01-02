@@ -69,9 +69,7 @@ class BrokenExtensionTile extends StatelessWidget {
                 context: context,
                 builder: (context) => AlertDialog(
                   title: const Text('Extension diagnostics'),
-                  content: SingleChildScrollView(
-                    child: SelectableText(error),
-                  ),
+                  content: SingleChildScrollView(child: SelectableText(error)),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),

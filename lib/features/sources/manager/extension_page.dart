@@ -264,7 +264,8 @@ class _ExtensionPageState extends State<ExtensionPage> {
                         onToggle: (enabled) async {
                           await controller.setEnabled(extension.id, enabled);
                           if (!mounted) return;
-                          final message = controller.error.value?.toString() ??
+                          final message =
+                              controller.error.value?.toString() ??
                               controller.notice.value;
                           if (message != null) _showMessage(message);
                         },

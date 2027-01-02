@@ -45,9 +45,9 @@ class _StoragePageState extends State<StoragePage> {
       await _service.clearTemporaryCache();
       if (!mounted) return;
       _refresh();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Temporary files cleared.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Temporary files cleared.')));
     } catch (error) {
       if (!mounted) return;
       _refresh();
@@ -196,9 +196,8 @@ class _StoragePageState extends State<StoragePage> {
               Text(
                 'Database and installed extensions are shown for reference '
                 'and are not removed by cache cleanup.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.overlay1,
-                    ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: AppColors.overlay1),
               ),
             ],
           );
@@ -208,12 +207,10 @@ class _StoragePageState extends State<StoragePage> {
   }
 
   Widget _sectionTitle(BuildContext context, String title) => Text(
-        title,
-        style: Theme.of(context)
-            .textTheme
-            .titleMedium
-            ?.copyWith(fontWeight: FontWeight.w700),
-      );
+    title,
+    style: Theme.of(context).textTheme.titleMedium
+        ?.copyWith(fontWeight: FontWeight.w700),
+  );
 }
 
 class _StorageGroup extends StatelessWidget {
@@ -223,11 +220,11 @@ class _StorageGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: AppColors.mantle,
-        borderRadius: BorderRadius.circular(10),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: children),
-      );
+    color: AppColors.mantle,
+    borderRadius: BorderRadius.circular(10),
+    clipBehavior: Clip.antiAlias,
+    child: Column(children: children),
+  );
 }
 
 class _StorageTile extends StatelessWidget {
@@ -249,29 +246,23 @@ class _StorageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        children: [
-          ListTile(
-            leading: Icon(icon, color: AppColors.subtext0),
-            title: Text(title),
-            subtitle: Text(subtitle),
-            trailing: trailing ??
-                Text(
-                  value,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-            dense: true,
-          ),
-          if (showDivider)
-            const Padding(
-              padding: EdgeInsets.only(left: 48),
-              child: Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.surface0,
-              ),
-            ),
-        ],
-      );
+    children: [
+      ListTile(
+        leading: Icon(icon, color: AppColors.subtext0),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing:
+            trailing ??
+            Text(value, style: Theme.of(context).textTheme.labelLarge),
+        dense: true,
+      ),
+      if (showDivider)
+        const Padding(
+          padding: EdgeInsets.only(left: 48),
+          child: Divider(height: 1, thickness: 1, color: AppColors.surface0),
+        ),
+    ],
+  );
 }
 
 class _StorageMessage extends StatelessWidget {
@@ -282,16 +273,16 @@ class _StorageMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(message, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              TextButton(onPressed: onRetry, child: const Text('Retry')),
-            ],
-          ),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    ),
+  );
 }

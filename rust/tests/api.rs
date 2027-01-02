@@ -301,7 +301,9 @@ async fn results_arrive_in_dart_shaped_types() {
         url: url.map(Into::into),
     };
 
-    let first_page = fetch_ongoing("api-data".into(), 2).await.unwrap();
+    let first_page = fetch_feed("api-data".into(), "ongoing".into(), 2)
+        .await
+        .unwrap();
     assert_eq!(first_page.items[0].poster.as_deref(), Some("p.jpg"));
     assert_eq!(first_page.items[0].banner.as_deref(), Some("b.jpg"));
     assert_eq!(first_page.items[0].cover.as_deref(), Some("c.jpg"));
@@ -322,7 +324,12 @@ async fn results_arrive_in_dart_shaped_types() {
             has_next: true,
         }
     );
-    assert!(!fetch_ongoing("api-data".into(), 3).await.unwrap().has_next);
+    assert!(
+        !fetch_feed("api-data".into(), "ongoing".into(), 3)
+            .await
+            .unwrap()
+            .has_next
+    );
 
     assert_eq!(
         search_extension("api-data".into(), "naruto".into(), 1)
@@ -405,14 +412,14 @@ async fn failures_have_a_kind_and_name_the_extension() {
     .await
     .unwrap();
 
-    let (k, e) = kind(fetch_ongoing("no-such".into(), 1).await);
+    let (k, e) = kind(fetch_feed("no-such".into(), "ongoing".into(), 1).await);
     assert_eq!(
         (k, e.extension_id.as_deref()),
         (ErrorKind::NotFound, Some("no-such"))
     );
 
     // Declared by nobody: refused without even starting the script.
-    let (k, e) = kind(fetch_ongoing("api-errors".into(), 1).await);
+    let (k, e) = kind(fetch_feed("api-errors".into(), "ongoing".into(), 1).await);
     assert_eq!(
         (k, e.extension_id.as_deref()),
         (ErrorKind::Unsupported, Some("api-errors"))

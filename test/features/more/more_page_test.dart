@@ -22,7 +22,8 @@ void main() {
         GoRoute(
           path: '/settings/storage',
           name: 'storage',
-          builder: (context, state) => StoragePage(service: _FakeStorageService()),
+          builder: (context, state) =>
+              StoragePage(service: _FakeStorageService()),
         ),
         GoRoute(
           path: '/settings',
@@ -37,10 +38,7 @@ void main() {
 
   Future<void> pumpMorePage(WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp.router(
-        routerConfig: router,
-        theme: AppTheme.dark,
-      ),
+      MaterialApp.router(routerConfig: router, theme: AppTheme.dark),
     );
     await tester.pumpAndSettle();
   }
@@ -72,8 +70,13 @@ void main() {
     await pumpMorePage(tester);
 
     expect(find.text('Unavailable'), findsOneWidget);
-    expect(find.text('Extension information is unavailable until the '
-        'extension service is initialized.'), findsOneWidget);
+    expect(
+      find.text(
+        'Extension information is unavailable until the '
+        'extension service is initialized.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Settings entry opens the settings page', (tester) async {
@@ -108,21 +111,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('KyouNime'), findsWidgets);
-    expect(find.text('A community-driven anime and manga experience.'),
-        findsOneWidget);
+    expect(
+      find.text('A community-driven anime and manga experience.'),
+      findsOneWidget,
+    );
   });
 }
-
 
 class _FakeStorageService extends StorageService {
   @override
   Future<StorageUsage> getUsage() async => const StorageUsage(
-        databaseBytes: 0,
-        extensionBytes: 0,
-        temporaryBytes: 0,
-        imageCacheBytes: 0,
-        imageCacheEntries: 0,
-      );
+    databaseBytes: 0,
+    extensionBytes: 0,
+    temporaryBytes: 0,
+    imageCacheBytes: 0,
+    imageCacheEntries: 0,
+  );
 
   @override
   Future<void> clearTemporaryCache() async {}

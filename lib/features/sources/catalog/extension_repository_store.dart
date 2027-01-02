@@ -6,7 +6,10 @@ import 'extension_repository.dart';
 
 abstract interface class ExtensionRepositoryGateway {
   Future<List<ExtensionRepository>> load();
-  Future<List<ExtensionRepository>> add({required String name, required String url});
+  Future<List<ExtensionRepository>> add({
+    required String name,
+    required String url,
+  });
   Future<List<ExtensionRepository>> remove(String url);
   Future<Map<String, String>> loadOrigins();
   Future<void> setOrigin(String extensionId, String repositoryUrl);
@@ -40,7 +43,9 @@ final class ExtensionRepositoryStore implements ExtensionRepositoryGateway {
       );
       if (repositories.any((repository) => repository.url == officialUrl)) {
         return [
-          repositories.firstWhere((repository) => repository.url == officialUrl),
+          repositories.firstWhere(
+            (repository) => repository.url == officialUrl,
+          ),
           ...repositories.where((repository) => repository.url != officialUrl),
         ];
       }
@@ -80,7 +85,9 @@ final class ExtensionRepositoryStore implements ExtensionRepositoryGateway {
         ExtensionRepository(name: 'Official', url: officialUrl),
       );
     } else {
-      final official = normalized.firstWhere((repository) => repository.url == officialUrl);
+      final official = normalized.firstWhere(
+        (repository) => repository.url == officialUrl,
+      );
       normalized
         ..removeWhere((repository) => repository.url == officialUrl)
         ..insert(0, official);
@@ -127,7 +134,8 @@ final class ExtensionRepositoryStore implements ExtensionRepositoryGateway {
     required String name,
     required String url,
   }) async {
-    if (name.trim().isEmpty) throw ArgumentError('Repository name is required.');
+    if (name.trim().isEmpty)
+      throw ArgumentError('Repository name is required.');
     final repositories = await load();
     final normalizedUrl = ExtensionRepository.normalizeUrl(url);
     if (repositories.any((repository) => repository.url == normalizedUrl)) {

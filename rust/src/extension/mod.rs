@@ -16,6 +16,7 @@
 pub mod api;
 pub mod catalog;
 pub mod error;
+pub mod feeds;
 pub mod image_headers;
 pub mod manager;
 pub mod manifest;
@@ -200,8 +201,17 @@ impl Loader for FileLoader {
 // The worker
 // ---------------------------------------------------------------------------
 
+/// What a call runs.
+enum Target {
+    /// The function a capability exports.
+    Capability(Capability),
+    /// A function of the script's `feeds` object; the id travels in the
+    /// arguments.
+    Feed,
+}
+
 struct Command {
-    capability: Capability,
+    target: Target,
     /// JSON text of the single argument passed to the function.
     args: String,
     timeout: Duration,
@@ -273,11 +283,61 @@ impl Extension {
             });
         }
 
+        self.dispatch(Target::Capability(capability), args, timeout)
+            .await
+    }
+
+    /// Call a function of the script's `feeds` export. `feed` must be one the
+    /// manifest declares; the standard feeds go through [`Self::call_json`]
+    /// with their capability instead.
+    pub async fn call_feed_json(
+        &self,
+        feed: &str,
+        page: u32,
+        timeout: Duration,
+    ) -> Result<serde_json::Value> {
+        if !self
+            .manifest
+            .feeds
+            .iter()
+            .any(|declared| declared.id == feed)
+        {
+            return Err(Error::UnknownFeed {
+                id: self.manifest.id.clone(),
+                feed: feed.to_owned(),
+            });
+        }
+
+        self.dispatch(
+            Target::Feed,
+            serde_json::json!({ "id": feed, "page": page }),
+            timeout,
+        )
+        .await
+    }
+
+    pub async fn call_feed<T: DeserializeOwned>(
+        &self,
+        feed: &str,
+        page: u32,
+        timeout: Duration,
+    ) -> Result<T> {
+        let value = self.call_feed_json(feed, page, timeout).await?;
+
+        serde_json::from_value(value).map_err(|e| Error::InvalidResult(e.to_string()))
+    }
+
+    async fn dispatch(
+        &self,
+        target: Target,
+        args: serde_json::Value,
+        timeout: Duration,
+    ) -> Result<serde_json::Value> {
         let (reply, response) = oneshot::channel();
 
         self.sender
             .send(Command {
-                capability,
+                target,
                 args: args.to_string(),
                 timeout,
                 reply,
@@ -364,6 +424,7 @@ async fn setup(source: &Source) -> Result<JavascriptRuntime> {
     let entry = manifest.entry.clone();
     let text = source.files[&entry].clone();
     let capabilities: Vec<Capability> = manifest.capabilities.iter().copied().collect();
+    let feed_ids: Vec<String> = manifest.feeds.iter().map(|feed| feed.id.clone()).collect();
 
     js.arm(LOAD_TIMEOUT);
 
@@ -394,6 +455,30 @@ async fn setup(source: &Source) -> Result<JavascriptRuntime> {
 
             ctx.globals().set("__ext", exports).map_err(script_error)?;
 
+            if !feed_ids.is_empty() {
+                // Own properties only: `constructor` and friends exist on every
+                // object, so a plain lookup would find them without the script
+                // having written anything.
+                ctx.globals()
+                    .set("__feed_ids", feed_ids.join("\n"))
+                    .map_err(script_error)?;
+
+                let missing: Option<String> = ctx
+                    .eval(
+                        "(() => { const feeds = __ext.feeds; \
+                         for (const id of __feed_ids.split('\\n')) { \
+                           if (feeds === null || typeof feeds !== 'object' \
+                               || !Object.prototype.hasOwnProperty.call(feeds, id) \
+                               || typeof feeds[id] !== 'function') return id; } \
+                         return null; })()",
+                    )
+                    .map_err(script_error)?;
+
+                if let Some(id) = missing {
+                    return Err(Error::MissingFeed(id));
+                }
+            }
+
             Ok(())
         }),
     )
@@ -409,11 +494,25 @@ async fn setup(source: &Source) -> Result<JavascriptRuntime> {
     }
 }
 
+/// Runs one of the script's `feeds`. `__args` is `{ "id": ..., "page": ... }`.
+const FEED_SCRIPT: &str = "(async () => { \
+    const a = JSON.parse(__args); \
+    const feeds = __ext.feeds; \
+    if (!Object.prototype.hasOwnProperty.call(feeds, a.id) || typeof feeds[a.id] !== 'function') \
+        throw new Error('feed not exported: ' + a.id); \
+    return JSON.stringify((await feeds[a.id]({ page: a.page })) ?? null, \
+        (_, v) => typeof v === 'string' ? v.toWellFormed() : v); \
+})()";
+
 async fn run_call(js: &JavascriptRuntime, command: &Command) -> Result<String> {
-    let script = format!(
-        "(async () => JSON.stringify((await __ext.{}(JSON.parse(__args))) ?? null, (_, v) => typeof v === 'string' ? v.toWellFormed() : v ))()",
-        command.capability.export_name()
-    );
+    let script = match &command.target {
+        Target::Capability(capability) => format!(
+            "(async () => JSON.stringify((await __ext.{}(JSON.parse(__args))) ?? null, (_, v) => typeof v === 'string' ? v.toWellFormed() : v ))()",
+            capability.export_name()
+        ),
+        // The feed id is data in `__args`, never part of the script text.
+        Target::Feed => FEED_SCRIPT.to_owned(),
+    };
     let args = command.args.clone();
 
     js.arm(command.timeout);
@@ -993,5 +1092,164 @@ mod tests {
         );
 
         assert!(a.is_ok() && b.is_ok() && c.is_ok(), "{a:?} {b:?} {c:?}");
+    }
+
+    async fn start_feeds(feeds: &str, script: &str) -> Result<Extension> {
+        let manifest = Manifest::parse(&format!(
+            r#"{{"id":"test","name":"Test","version":"1.0.0","api_version":1,
+                "content_types":["anime"],"capabilities":["search"],"feeds":{feeds}}}"#
+        ))
+        .unwrap();
+        let files = HashMap::from([("index.js".to_string(), script.to_string())]);
+
+        Extension::start(Source::new(manifest, files).unwrap()).await
+    }
+
+    const POPULAR: &str = r#"[{"id":"popular","name":"Popular"}]"#;
+
+    #[tokio::test]
+    async fn calls_a_declared_feed_with_the_page() {
+        let extension = start_feeds(
+            POPULAR,
+            r#"export default {
+                search: () => ({ items: [] }),
+                feeds: {
+                    async popular({ page }) {
+                        return { items: [{ id: 1, title: "Popular " + page }], has_next: page < 2 };
+                    },
+                },
+            };"#,
+        )
+        .await
+        .unwrap();
+
+        let page: Page<ContentSummary> = extension.call_feed("popular", 2, SECOND).await.unwrap();
+
+        assert_eq!(page.items[0].title, "Popular 2");
+        assert!(!page.has_next);
+    }
+
+    #[tokio::test]
+    async fn a_feed_that_returns_nothing_gives_null() {
+        let extension = start_feeds(
+            POPULAR,
+            r#"export default { search: () => null, feeds: { popular: () => undefined } };"#,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(
+            extension
+                .call_feed_json("popular", 1, SECOND)
+                .await
+                .unwrap(),
+            serde_json::Value::Null
+        );
+        assert!(matches!(
+            extension
+                .call_feed::<Page<ContentSummary>>("popular", 1, SECOND)
+                .await,
+            Err(Error::InvalidResult(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn every_declared_feed_must_be_exported_as_a_function() {
+        let two = r#"[{"id":"a","name":"A"},{"id":"b","name":"B"}]"#;
+
+        for (script, missing) in [
+            ("export default { search: () => null };", "a"),
+            ("export default { search: () => null, feeds: {} };", "a"),
+            (
+                "export default { search: () => null, feeds: { a: () => null } };",
+                "b",
+            ),
+            (
+                "export default { search: () => null, feeds: { a: () => null, b: 7 } };",
+                "b",
+            ),
+            ("export default { search: () => null, feeds: 'a' };", "a"),
+            ("export default { search: () => null, feeds: null };", "a"),
+        ] {
+            let error = start_feeds(two, script).await.err().unwrap();
+
+            assert!(
+                matches!(&error, Error::MissingFeed(id) if id == missing),
+                "{script}: {error:?}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn inherited_properties_do_not_count_as_exports() {
+        // `constructor` exists on every object, so only own properties count.
+        let error = start_feeds(
+            r#"[{"id":"constructor","name":"Odd"}]"#,
+            "export default { search: () => null, feeds: {} };",
+        )
+        .await
+        .err()
+        .unwrap();
+
+        assert!(
+            matches!(&error, Error::MissingFeed(id) if id == "constructor"),
+            "{error:?}"
+        );
+
+        // Declared and written by the script, it is a feed like any other.
+        let extension = start_feeds(
+            r#"[{"id":"constructor","name":"Odd"}]"#,
+            r#"export default { search: () => null,
+                feeds: { constructor: () => ({ items: [], has_next: false }) } };"#,
+        )
+        .await
+        .unwrap();
+
+        assert!(
+            extension
+                .call_feed_json("constructor", 1, SECOND)
+                .await
+                .is_ok()
+        );
+    }
+
+    #[tokio::test]
+    async fn only_declared_feeds_can_be_called() {
+        let extension = start_feeds(
+            POPULAR,
+            r#"export default { search: () => null, feeds: {
+                popular: () => ({ items: [], has_next: false }),
+                secret: () => ({ items: [], has_next: false }) } };"#,
+        )
+        .await
+        .unwrap();
+
+        for feed in ["secret", "constructor", "__proto__", "", "popular\u{0}"] {
+            assert!(
+                matches!(
+                    extension.call_feed_json(feed, 1, SECOND).await,
+                    Err(Error::UnknownFeed { .. })
+                ),
+                "{feed:?}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_failing_feed_is_a_script_error_and_the_extension_keeps_working() {
+        let extension = start_feeds(
+            POPULAR,
+            r#"export default { search: () => ({ items: [], has_next: false }), feeds: {
+                popular: ({ page }) => { if (page === 1) throw new Error("site changed");
+                                         return { items: [], has_next: false }; } } };"#,
+        )
+        .await
+        .unwrap();
+
+        assert!(matches!(
+            extension.call_feed_json("popular", 1, SECOND).await,
+            Err(Error::Script(message)) if message.contains("site changed")
+        ));
+        assert!(extension.call_feed_json("popular", 2, SECOND).await.is_ok());
     }
 }

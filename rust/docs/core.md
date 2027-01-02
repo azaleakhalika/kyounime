@@ -43,9 +43,10 @@ Keep Flutter-specific code out of `extension/`, and keep helper modules out of
 
 ## How a call works
 
-1. Dart calls e.g. `fetchOngoing(extensionId, page)`.
+1. Dart calls e.g. `fetchFeed(extensionId, feedId, page)`.
 2. The `ExtensionManager` looks the extension up in its **registry**
-   (manifests only, cheap) and checks it declares the capability.
+   (manifests only, cheap) and checks it declares the capability (or offers the
+   feed).
 3. If no live runtime exists, it reads the extension's folder and starts one
    (see below), evicting the least recently used if too many are running.
 4. The call goes over a channel to the extension's **worker thread**, which
@@ -122,6 +123,7 @@ let page = manager.ongoing("otakudesu", 1).await?;
 | `rescan()`                                                        | Re-read the folder (for hand-copied or edited extensions). |
 | `install(bytes)` / `uninstall(id)`                                | Add, update or remove.                                     |
 | `ongoing`, `trending`, `search`, `genres`, `genre_search`, `details`, `media` | Typed calls. |
+| `feeds(id)`, `fetch_feed(id, feed, page)`                         | The feeds an extension offers (one per listing capability, then the declared ones) and one page of one of them. Standard feeds call their capability; declared feeds call the script's `feeds[feed]`. |
 | `resolve(id, source)`                                             | Ask an extension to resolve an embed page its `media` returned. |
 | `call`, `call_json`                                               | Generic call for any capability.                           |
 | `search_all(query, page, media_type, options, callback)`          | Fan out a search to many sources.                          |
@@ -202,7 +204,7 @@ camelCase. "Sync" functions return immediately; the rest return `Future`.
 | Registry (sync) | `listExtensions()`, `listExtensionsSupporting(...)`, `getExtension(id)`, `brokenExtensions()`                            |
 | Install         | `installExtension(package: Uint8List)`, `installExtensionFromFile(path)`, `uninstallExtension(id)`, `rescanExtensions()` |
 | Image headers (sync) | `resolveImageHeaders(extensionId, imageUrl)` → `Map<String, String>` — matching manifest headers for that URL |
-| Use             | `fetchOngoing`, `fetchTrending`, `searchExtension`, `fetchGenres`, `searchByGenre`, `fetchDetails` (includes episodes), `fetchSources`                      |
+| Use             | `fetchFeed` (any listing, see [feeds](extensions/manifest.md#feeds-and-layout)), `searchExtension`, `fetchGenres`, `searchByGenre`, `fetchDetails` (includes episodes), `fetchSources`                      |
 | Catalog         | `defaultCatalogUrl()` (sync), `fetchCatalog(catalogUrl?)` → `CatalogListing`, `installCatalogExtension(catalogUrl?, id)` → `InstallResult`   |
 | Search all      | `searchAllExtensions(query, page, mediaKind, concurrency, timeoutSecs)` → `Stream<SourceSearchResult>`                   |
 | Memory (sync)   | `evictIdleExtensions()`, `unloadAllExtensions()`, `runningExtensionCount()`                                              |

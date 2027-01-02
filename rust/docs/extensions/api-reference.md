@@ -94,6 +94,14 @@ that does not end in `.m3u8`, `.mpd`, `.mp4`, `.m4v` or `.webm` is treated as an
 embed page and needs a resolver. Any other value (including `"unknown"` or
 different casing) makes the whole result an _invalid result_.
 
+### Feeds
+
+A feed declared in the manifest's `feeds` is a function of the script's `feeds`
+object. It receives `{ page: number }` (from 1) and returns the same
+`Page<ContentSummary>` as `ongoing`, with the same limits. A function that is
+not declared is never called, and the id of the feed is only ever data to the
+host. See [Manifest reference](manifest.md#feeds-and-layout).
+
 ### `resolve`
 
 Turns an embed page your own `media()` returned into a stream. `source` is that

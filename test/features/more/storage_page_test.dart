@@ -6,8 +6,7 @@ import 'package:kyounime/shared/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeStorageService extends StorageService {
-  _FakeStorageService()
-    : super(imageCache: ImageCache());
+  _FakeStorageService() : super(imageCache: ImageCache());
 
   bool temporaryCacheCleared = false;
   bool imageCacheCleared = false;

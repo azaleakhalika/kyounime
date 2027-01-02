@@ -49,6 +49,52 @@ pub struct ExtensionInfo {
     pub capabilities: Vec<CapabilityKind>,
     /// Websites the extension may talk to.
     pub allowed_origins: Vec<String>,
+    /// The listings the extension offers: one for each listing capability
+    /// (ongoing, trending, complete, upcoming) in the order a source page shows
+    /// them, then the feeds it declares. Read any of them with `fetch_feed`.
+    pub feeds: Vec<FeedInfo>,
+    /// How the extension wants its source page laid out. Empty means no
+    /// layout: show one tab per feed.
+    pub layout: Vec<LayoutSection>,
+}
+
+/// A paged list of titles that an extension offers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FeedInfo {
+    /// Pass this to `fetch_feed`. Unique within the extension.
+    pub id: String,
+    /// The extension's name for a declared feed. For a standard feed this is
+    /// an English default; the app shows its own translated label for those.
+    pub name: String,
+    /// One of the four ids with a fixed meaning (`ongoing`, `trending`,
+    /// `complete`, `upcoming`). The Anime and Manga pages are built from these.
+    pub standard: bool,
+    /// The kinds of titles the feed lists: the extension's own content kinds,
+    /// unless a declared feed narrows it to one.
+    pub content_kinds: Vec<ContentKind>,
+}
+
+/// What a source page section looks like. The app draws these; an extension
+/// only chooses and orders them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayoutComponent {
+    /// Large banners that swipe sideways. Page 1 of the feed.
+    Carousel,
+    /// Poster cards in a row that scrolls sideways. Page 1 of the feed.
+    Horizontal,
+    /// Poster cards in columns, every page, with "Load more". Always the
+    /// last section.
+    Grid,
+}
+
+/// One section of an extension's source page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayoutSection {
+    pub component: LayoutComponent,
+    /// A `FeedInfo.id` of the same extension.
+    pub feed_id: String,
+    /// Shown above the section. `None` means use the feed's usual label.
+    pub title: Option<String>,
 }
 
 /// A folder in the extensions directory that could not be loaded, with the

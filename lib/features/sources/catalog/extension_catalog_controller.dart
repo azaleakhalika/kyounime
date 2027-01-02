@@ -10,8 +10,10 @@ final class ExtensionCatalogController {
   ExtensionCatalogController({
     ExtensionCatalogGateway? gateway,
     ExtensionRepositoryGateway? repositories,
-  }) : _gateway = gateway ?? ExtensionServiceCatalogGateway(ExtensionService.instance),
-       _repositories = repositories ?? ExtensionRepositoryStore(ExtensionService.instance);
+  }) : _gateway =
+           gateway ?? ExtensionServiceCatalogGateway(ExtensionService.instance),
+       _repositories =
+           repositories ?? ExtensionRepositoryStore(ExtensionService.instance);
 
   final ExtensionCatalogGateway _gateway;
   final ExtensionRepositoryGateway _repositories;
@@ -27,7 +29,7 @@ final class ExtensionCatalogController {
   final Map<String, int> _repositoryCountByExtensionId = {};
   final Map<String, String> _repositoryNameByUrl = {};
   final Map<String, List<(rust.CatalogExtension, ExtensionRepository)>>
-      _availableByExtensionId = {};
+  _availableByExtensionId = {};
   bool changedInstalled = false;
   Future<void>? _loadTask;
 
@@ -40,7 +42,9 @@ final class ExtensionCatalogController {
 
   bool isOfficialRepository(String url) =>
       ExtensionRepository.normalizeUrl(url) ==
-      ExtensionRepository.normalizeUrl(ExtensionService.instance.defaultCatalogUrl());
+      ExtensionRepository.normalizeUrl(
+        ExtensionService.instance.defaultCatalogUrl(),
+      );
 
   String? repositoryUrlFor(String id) => _repositoryUrlByExtensionId[id];
 
@@ -79,12 +83,15 @@ final class ExtensionCatalogController {
         ..clear()
         ..addEntries(configured.map((item) => MapEntry(item.url, item.name)));
 
-      final candidates = <String, List<(rust.CatalogExtension, ExtensionRepository)>>{};
+      final candidates =
+          <String, List<(rust.CatalogExtension, ExtensionRepository)>>{};
       var skippedCount = 0;
       final failures = <Object>[];
       for (final repository in configured) {
         try {
-          final listing = await _gateway.fetchCatalog(catalogUrl: repository.url);
+          final listing = await _gateway.fetchCatalog(
+            catalogUrl: repository.url,
+          );
           skippedCount += listing.skipped;
           for (final entry in listing.extensions) {
             candidates.putIfAbsent(entry.id, () => []).add((entry, repository));
@@ -103,7 +110,9 @@ final class ExtensionCatalogController {
       for (final entry in candidates.entries) {
         final choices = entry.value;
         final preferredUrl = origins[entry.key];
-        final preferredIndex = choices.indexWhere((choice) => choice.$2.url == preferredUrl);
+        final preferredIndex = choices.indexWhere(
+          (choice) => choice.$2.url == preferredUrl,
+        );
         final choice = choices[preferredIndex < 0 ? 0 : preferredIndex];
         selected.add(choice.$1);
         _repositoryUrlByExtensionId[entry.key] = choice.$2.url;
@@ -119,7 +128,8 @@ final class ExtensionCatalogController {
       if (failures.isNotEmpty) {
         error.value = failures.first;
         if (selected.isNotEmpty) {
-          notice.value = '${failures.length} catalog repositories could not be loaded.';
+          notice.value =
+              '${failures.length} catalog repositories could not be loaded.';
         }
       }
     } catch (cause) {
@@ -130,7 +140,10 @@ final class ExtensionCatalogController {
     }
   }
 
-  Future<void> addRepository({required String name, required String url}) async {
+  Future<void> addRepository({
+    required String name,
+    required String url,
+  }) async {
     error.value = null;
     notice.value = null;
     try {
@@ -165,7 +178,10 @@ final class ExtensionCatalogController {
     notice.value = null;
     final repositoryUrl = _repositoryUrlByExtensionId[entry.id];
     try {
-      final result = await _gateway.install(entry.id, catalogUrl: repositoryUrl);
+      final result = await _gateway.install(
+        entry.id,
+        catalogUrl: repositoryUrl,
+      );
       if (repositoryUrl != null) {
         await _repositories.setOrigin(entry.id, repositoryUrl);
       }

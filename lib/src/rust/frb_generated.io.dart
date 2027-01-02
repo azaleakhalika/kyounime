@@ -120,6 +120,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FeedInfo dco_decode_feed_info(dynamic raw);
+
+  @protected
   Genre dco_decode_genre(dynamic raw);
 
   @protected
@@ -130,6 +133,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InstallResult dco_decode_install_result(dynamic raw);
+
+  @protected
+  LayoutComponent dco_decode_layout_component(dynamic raw);
+
+  @protected
+  LayoutSection dco_decode_layout_section(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
@@ -159,7 +168,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ExtensionInfo> dco_decode_list_extension_info(dynamic raw);
 
   @protected
+  List<FeedInfo> dco_decode_list_feed_info(dynamic raw);
+
+  @protected
   List<Genre> dco_decode_list_genre(dynamic raw);
+
+  @protected
+  List<LayoutSection> dco_decode_list_layout_section(dynamic raw);
 
   @protected
   List<MediaSource> dco_decode_list_media_source(dynamic raw);
@@ -328,6 +343,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  FeedInfo sse_decode_feed_info(SseDeserializer deserializer);
+
+  @protected
   Genre sse_decode_genre(SseDeserializer deserializer);
 
   @protected
@@ -338,6 +356,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   InstallResult sse_decode_install_result(SseDeserializer deserializer);
+
+  @protected
+  LayoutComponent sse_decode_layout_component(SseDeserializer deserializer);
+
+  @protected
+  LayoutSection sse_decode_layout_section(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -377,7 +401,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<FeedInfo> sse_decode_list_feed_info(SseDeserializer deserializer);
+
+  @protected
   List<Genre> sse_decode_list_genre(SseDeserializer deserializer);
+
+  @protected
+  List<LayoutSection> sse_decode_list_layout_section(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<MediaSource> sse_decode_list_media_source(SseDeserializer deserializer);
@@ -606,6 +638,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_feed_info(FeedInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_genre(Genre self, SseSerializer serializer);
 
   @protected
@@ -616,6 +651,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_install_result(InstallResult self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_layout_component(
+    LayoutComponent self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_layout_section(LayoutSection self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
@@ -663,7 +707,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_feed_info(List<FeedInfo> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_genre(List<Genre> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_layout_section(
+    List<LayoutSection> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_media_source(

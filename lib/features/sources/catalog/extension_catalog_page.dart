@@ -51,7 +51,9 @@ class _ExtensionCatalogPageState extends State<ExtensionCatalogPage> {
                           : IconButton(
                               tooltip: 'Remove repository',
                               onPressed: () async {
-                                await controller.removeRepository(repository.url);
+                                await controller.removeRepository(
+                                  repository.url,
+                                );
                                 setDialogState(() {});
                               },
                               icon: const Icon(Icons.delete_outline),
@@ -60,7 +62,9 @@ class _ExtensionCatalogPageState extends State<ExtensionCatalogPage> {
                   const Divider(),
                   TextField(
                     controller: nameController,
-                    decoration: const InputDecoration(labelText: 'Repository name'),
+                    decoration: const InputDecoration(
+                      labelText: 'Repository name',
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextField(
@@ -101,7 +105,8 @@ class _ExtensionCatalogPageState extends State<ExtensionCatalogPage> {
     nameController.dispose();
     urlController.dispose();
     if (!mounted) return;
-    final message = controller.error.value?.toString() ?? controller.notice.value;
+    final message =
+        controller.error.value?.toString() ?? controller.notice.value;
     if (message != null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -182,10 +187,15 @@ class _ExtensionCatalogPageState extends State<ExtensionCatalogPage> {
                       isBusy: controller.installingId.value != null,
                       repositoryName: controller.repositoryNameFor(entry.id),
                       repositoryCount: controller.repositoryCountFor(entry.id),
-                      availableRepositories: controller.repositoriesFor(entry.id),
-                      selectedRepositoryUrl: controller.repositoryUrlFor(entry.id),
+                      availableRepositories: controller.repositoriesFor(
+                        entry.id,
+                      ),
+                      selectedRepositoryUrl: controller.repositoryUrlFor(
+                        entry.id,
+                      ),
                       onRepositoryChanged: (url) {
-                        if (url != null) controller.selectRepository(entry.id, url);
+                        if (url != null)
+                          controller.selectRepository(entry.id, url);
                       },
                       onInstall: () => _install(entry),
                     ),

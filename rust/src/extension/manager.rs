@@ -46,6 +46,7 @@ use tokio::task::JoinSet;
 
 use crate::extension::catalog::CatalogClient;
 use crate::extension::error::{Error, Result};
+use crate::extension::feeds::{EffectiveFeed, FeedSource};
 use crate::extension::manifest::{Capability, ContentType, Manifest};
 use crate::extension::models::{ContentDetails, ContentSummary, MediaSource, Page};
 use crate::extension::package::{MAX_MANIFEST_BYTES, Package};
@@ -484,6 +485,27 @@ impl ExtensionManager {
     }
 
     async fn acquire(&self, id: &str, capability: Capability) -> Result<Arc<Extension>> {
+        self.acquire_checked(id, |manifest| {
+            // Refuse before starting a runtime for nothing.
+            if manifest.capabilities.contains(&capability) {
+                Ok(())
+            } else {
+                Err(Error::Unsupported {
+                    id: id.to_owned(),
+                    capability,
+                })
+            }
+        })
+        .await
+    }
+
+    /// Like [`acquire`](Self::acquire), with the check that decides whether
+    /// this call is allowed supplied by the caller.
+    async fn acquire_checked(
+        &self,
+        id: &str,
+        allowed: impl FnOnce(&Manifest) -> Result<()>,
+    ) -> Result<Arc<Extension>> {
         self.evict_idle();
 
         let manifest = self.get(id).ok_or_else(|| Error::NotFound(id.to_owned()))?;
@@ -491,13 +513,7 @@ impl ExtensionManager {
             return Err(Error::Disabled(id.to_owned()));
         }
 
-        // Refuse before starting a runtime for nothing.
-        if !manifest.capabilities.contains(&capability) {
-            return Err(Error::Unsupported {
-                id: id.to_owned(),
-                capability,
-            });
-        }
+        allowed(&manifest)?;
 
         if let Some(extension) = self.touch_live(id) {
             return Ok(extension);
@@ -572,6 +588,56 @@ impl ExtensionManager {
     }
 
     /// Titles that are currently airing / recently updated. Pages start at 1.
+    /// The feeds the app can show for an extension: one for each listing
+    /// capability, then the declared ones.
+    pub fn feeds(&self, id: &str) -> Result<Vec<EffectiveFeed>> {
+        self.get(id)
+            .map(|manifest| manifest.effective_feeds())
+            .ok_or_else(|| Error::NotFound(id.to_owned()))
+    }
+
+    /// One page of a feed. Standard feeds call their capability as before;
+    /// declared feeds call the matching function of the script's `feeds`.
+    ///
+    /// Pages start at 1.
+    pub async fn fetch_feed(
+        &self,
+        id: &str,
+        feed: &str,
+        page: u32,
+    ) -> Result<Page<ContentSummary>> {
+        let manifest = self.get(id).ok_or_else(|| Error::NotFound(id.to_owned()))?;
+        let found = manifest.feed(feed).ok_or_else(|| Error::UnknownFeed {
+            id: id.to_owned(),
+            feed: feed.to_owned(),
+        })?;
+
+        match found.source {
+            FeedSource::Capability(capability) => {
+                self.call(id, capability, json!({ "page": page })).await
+            }
+            FeedSource::Declared => {
+                let extension = self
+                    .acquire_checked(id, |manifest| {
+                        manifest
+                            .feed(feed)
+                            .map(|_| ())
+                            .ok_or_else(|| Error::UnknownFeed {
+                                id: id.to_owned(),
+                                feed: feed.to_owned(),
+                            })
+                    })
+                    .await?;
+                let result = extension
+                    .call_feed::<Page<ContentSummary>>(feed, page, self.inner.config.call_timeout)
+                    .await;
+
+                self.discard_if_broken(id, &extension, &result);
+                result
+            }
+        }
+    }
+
     pub async fn ongoing(&self, id: &str, page: u32) -> Result<Page<ContentSummary>> {
         self.call(id, Capability::Ongoing, json!({ "page": page }))
             .await

@@ -42,9 +42,8 @@ class MorePage extends StatelessWidget {
           Center(
             child: Text(
               'KyouNime  •  0.7.0',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.overlay1,
-                  ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: AppColors.overlay1),
             ),
           ),
         ],
@@ -127,9 +126,8 @@ class _ExtensionOverview extends StatelessWidget {
               const SizedBox(width: 9),
               Text(
                 'Extension runtime',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
               const Spacer(),
               _StatusLabel(isAvailable: data.isAvailable),
@@ -164,9 +162,8 @@ class _ExtensionOverview extends StatelessWidget {
             Text(
               'Extension information is unavailable until the extension '
               'service is initialized.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.overlay1,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.overlay1),
             ),
           ],
         ],
@@ -196,9 +193,8 @@ class _StatusLabel extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           isAvailable ? 'Ready' : 'Unavailable',
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.subtext0,
-              ),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: AppColors.subtext0),
         ),
       ],
     );
@@ -224,16 +220,15 @@ class _OverviewMetric extends StatelessWidget {
         Text(
           value,
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: isWarning ? AppColors.red : null,
-              ),
+            fontWeight: FontWeight.w700,
+            color: isWarning ? AppColors.red : null,
+          ),
         ),
         const SizedBox(height: 2),
         Text(
           label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.overlay1,
-              ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.overlay1),
         ),
       ],
     );
@@ -250,10 +245,10 @@ class _SectionLabel extends StatelessWidget {
     return Text(
       title.toUpperCase(),
       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: AppColors.overlay1,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1,
-          ),
+        color: AppColors.overlay1,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1,
+      ),
     );
   }
 }
@@ -309,16 +304,14 @@ class _MenuTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppColors.overlay1,
-                            ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppColors.overlay1),
                       ),
                     ],
                   ),
@@ -335,11 +328,7 @@ class _MenuTile extends StatelessWidget {
         if (showDivider)
           const Padding(
             padding: EdgeInsets.only(left: 48),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.surface0,
-            ),
+            child: Divider(height: 1, thickness: 1, color: AppColors.surface0),
           ),
       ],
     );

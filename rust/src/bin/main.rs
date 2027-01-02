@@ -21,6 +21,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use rust_lib_kyounime::extension::error::Error;
+use rust_lib_kyounime::extension::feeds::FeedSource;
 use rust_lib_kyounime::extension::manifest::{
     Capability, ContentType, is_valid_id, origin_matches,
 };
@@ -121,6 +122,12 @@ struct RunArgs {
     /// earlier steps of the same run (a listing, then the title's episodes).
     #[arg(short = 'c', long = "capability", value_enum)]
     capabilities: Vec<Cap>,
+
+    /// Feed to run (repeatable): a feed id the manifest offers, such as one
+    /// declared in "feeds" or a standard one (ongoing, trending, complete,
+    /// upcoming). Default: every declared feed runs along with the capabilities.
+    #[arg(long = "feed", value_name = "ID")]
+    feeds: Vec<String>,
 
     /// Search text (search is skipped without it unless requested explicitly)
     #[arg(short, long)]
@@ -460,8 +467,39 @@ async fn run_once(args: &RunArgs) -> Result<bool, String> {
         .await
         .map_err(|e| format!("the extension failed to load: {e}"))?;
 
-    let explicit = !args.capabilities.is_empty();
-    let requested: Vec<Capability> = args.capabilities.iter().map(|&c| c.into()).collect();
+    let explicit = !args.capabilities.is_empty() || !args.feeds.is_empty();
+    let mut requested: Vec<Capability> = args.capabilities.iter().map(|&c| c.into()).collect();
+
+    // `--feed` names what the app will ask for. A standard feed is its
+    // capability; a declared feed is a function of the script's `feeds`.
+    let mut declared_feeds: Vec<String> = Vec::new();
+
+    for id in &args.feeds {
+        let found = manifest.feed(id).ok_or_else(|| {
+            let offered: Vec<String> = manifest
+                .effective_feeds()
+                .into_iter()
+                .map(|feed| feed.id)
+                .collect();
+
+            format!(
+                "this extension has no feed '{id}' (it offers: {})",
+                offered.join(", ")
+            )
+        })?;
+
+        match found.source {
+            FeedSource::Capability(capability) if !requested.contains(&capability) => {
+                requested.push(capability);
+            }
+            FeedSource::Capability(_) => {}
+            FeedSource::Declared => declared_feeds.push(id.clone()),
+        }
+    }
+
+    if !explicit {
+        declared_feeds = manifest.feeds.iter().map(|feed| feed.id.clone()).collect();
+    }
     let timeout = Duration::from_secs(args.timeout.max(1));
     let genre_content_kind = args.content_kind.map_or_else(
         || match manifest.content_types[0] {
@@ -479,6 +517,35 @@ async fn run_once(args: &RunArgs) -> Result<bool, String> {
     let mut episode_id = args.episode.clone();
 
     let resolve_headers = parse_headers(args.referer.as_deref(), &args.headers)?;
+
+    // Declared feeds are listings: run them first so that, like the standard
+    // listings, they can hand a title to details and media.
+    for feed in &declared_feeds {
+        let started = Instant::now();
+        let result = extension
+            .call_feed::<Page<ContentSummary>>(feed, args.page, timeout)
+            .await;
+        let took = started.elapsed();
+
+        match result {
+            Ok(page) => {
+                show_page(feed, took, &page, args);
+
+                if content_id.is_none()
+                    && let Some(first) = page.items.first()
+                {
+                    println!(
+                        "  using '{}' ({}) for the next steps",
+                        first.id, first.title
+                    );
+                    content_id = Some(first.id.clone());
+                }
+            }
+            Err(error) => all_ok &= report_failure(feed, took, &error),
+        }
+
+        println!();
+    }
 
     for capability in ALL_CAPABILITIES {
         let selected = if explicit {
@@ -833,6 +900,21 @@ async fn check(path: &Path) -> Result<bool, String> {
         }
     );
 
+    let feeds = manifest.effective_feeds();
+
+    if !manifest.feeds.is_empty() || manifest.layout.is_some() {
+        println!(
+            "✓ {} feed{} ({} declared){}",
+            feeds.len(),
+            if feeds.len() == 1 { "" } else { "s" },
+            manifest.feeds.len(),
+            match &manifest.layout {
+                Some(layout) => format!(", layout with {} sections", layout.sections.len()),
+                None => ", no layout: the source page shows one tab per feed".to_string(),
+            }
+        );
+    }
+
     let warnings = lint(&loaded)?;
 
     for warning in &warnings {
@@ -855,6 +937,12 @@ fn lint(loaded: &Loaded) -> Result<Vec<String>, String> {
         warnings.push(
             "the manifest declares no capabilities, so the app can do nothing with it".to_string(),
         );
+    }
+
+    for feed in manifest.unplaced_feeds() {
+        warnings.push(format!(
+            "feed '{feed}' is not in the layout, so the source page never shows it"
+        ));
     }
 
     let allowed = manifest.origins().map_err(|e| e.to_string())?;

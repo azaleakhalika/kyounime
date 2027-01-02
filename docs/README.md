@@ -18,6 +18,8 @@ This documentation describes the current repository and the expected development
 ### Architecture
 
 - [Application and extension architecture](architecture/overview.md)
+- [Source page layout and feeds](architecture/source-layout.md)
+- [ADR 0002: Feeds and the source page layout](architecture/decisions/0002-feeds-and-source-layout.md)
 
 ### Development
 

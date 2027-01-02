@@ -197,51 +197,22 @@ pub fn running_extension_count() -> Result<u32, ExtensionError> {
 
 // -- using an extension ------------------------------------------------------------------
 
-/// Titles currently airing / recently updated. Pages start at 1.
-pub async fn fetch_ongoing(extension_id: String, page: u32) -> Result<ContentPage, ExtensionError> {
-    let manager = state::manager()?;
-
-    manager
-        .ongoing(&extension_id, page)
-        .await
-        .map(Into::into)
-        .map_err(call_error(&extension_id))
-}
-
-pub async fn fetch_complete(
+/// One page of one of an extension's feeds (`ExtensionInfo.feeds`). Pages
+/// start at 1.
+///
+/// The standard feeds (`ongoing`, `trending`, `complete`, `upcoming`) run the
+/// extension's capability of that name; any other feed runs its own function.
+/// A feed the extension does not offer fails with kind `Unsupported`, without
+/// starting the script.
+pub async fn fetch_feed(
     extension_id: String,
+    feed_id: String,
     page: u32,
 ) -> Result<ContentPage, ExtensionError> {
     let manager = state::manager()?;
 
     manager
-        .complete(&extension_id, page)
-        .await
-        .map(Into::into)
-        .map_err(call_error(&extension_id))
-}
-
-pub async fn fetch_trending(
-    extension_id: String,
-    page: u32,
-) -> Result<ContentPage, ExtensionError> {
-    let manager = state::manager()?;
-
-    manager
-        .trending(&extension_id, page)
-        .await
-        .map(Into::into)
-        .map_err(call_error(&extension_id))
-}
-
-pub async fn fetch_upcoming(
-    extension_id: String,
-    page: u32,
-) -> Result<ContentPage, ExtensionError> {
-    let manager = state::manager()?;
-
-    manager
-        .upcoming(&extension_id, page)
+        .fetch_feed(&extension_id, &feed_id, page)
         .await
         .map(Into::into)
         .map_err(call_error(&extension_id))

@@ -363,9 +363,11 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 10),
                       FilledButton.tonal(
-                        onPressed: _selectedSourceIndex < sources.length &&
+                        onPressed:
+                            _selectedSourceIndex < sources.length &&
                                 !(_playbackError is ContentFailure &&
-                                    !(_playbackError! as ContentFailure).retryable)
+                                    !(_playbackError! as ContentFailure)
+                                        .retryable)
                             ? () => _playSource(
                                 sources[_selectedSourceIndex],
                                 _selectedSourceIndex,
@@ -475,7 +477,8 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                                 initialValue: value.playbackSpeed,
                                 onSelected: _setPlaybackSpeed,
                                 itemBuilder: (context) => [
-                                  for (final speed in AppPreferences.playbackSpeeds)
+                                  for (final speed
+                                      in AppPreferences.playbackSpeeds)
                                     PopupMenuItem(
                                       value: speed,
                                       child: Text(
@@ -487,7 +490,9 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                                   padding: const EdgeInsets.all(8),
                                   child: Text(
                                     '${value.playbackSpeed}x',
-                                    style: Theme.of(context).textTheme.labelLarge,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge,
                                   ),
                                 ),
                               ),

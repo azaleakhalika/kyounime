@@ -6,6 +6,8 @@ import 'package:kyounime/features/content/data/content_gateway.dart';
 import 'package:kyounime/features/content/data/source_selection_store.dart';
 import 'package:kyounime/src/rust/api/types.dart' as rust;
 
+import '../../support/feed_fixtures.dart';
+
 void main() {
   group('AnimeController', () {
     late _FakeGateway gateway;
@@ -34,7 +36,7 @@ void main() {
 
       expect(
         gateway.sectionCalls
-            .where((call) => call.capability == rust.CapabilityKind.trending)
+            .where((call) => call.feedId == 'trending')
             .map((call) => call.extensionId),
         ['alpha'],
       );
@@ -46,7 +48,7 @@ void main() {
         await controller.initialize();
 
         final calls = gateway.sectionCalls.where(
-          (call) => call.capability == rust.CapabilityKind.ongoing,
+          (call) => call.feedId == 'ongoing',
         );
 
         expect(calls.map((call) => call.extensionId), ['alpha']);
@@ -63,7 +65,7 @@ void main() {
       await controller.trending.selectSource('beta');
 
       final calls = gateway.sectionCalls.where(
-        (call) => call.capability == rust.CapabilityKind.trending,
+        (call) => call.feedId == 'trending',
       );
 
       expect(calls.map((call) => call.extensionId), ['alpha', 'beta']);
@@ -117,7 +119,7 @@ void main() {
       );
       expect(
         gateway.sectionCalls
-            .where((call) => call.capability == rust.CapabilityKind.trending)
+            .where((call) => call.feedId == 'trending')
             .map((call) => call.extensionId),
         ['alpha', 'beta', 'beta'],
       );
@@ -238,9 +240,7 @@ void main() {
       await controller.initialize();
 
       expect(
-        gateway.sectionCalls.every(
-          (call) => call.contentKind == rust.ContentKind.anime,
-        ),
+        gateway.sectionCalls.every((call) => call.extensionId != 'manga'),
         isTrue,
       );
 
@@ -277,26 +277,20 @@ final class _FakeGateway implements ContentGateway {
   Future<List<rust.ExtensionInfo>> listExtensions() async => installed;
 
   @override
-  Future<rust.ContentPage> fetchSection({
+  Future<rust.ContentPage> fetchFeed({
     required String extensionId,
-    required rust.ContentKind contentKind,
-    required rust.CapabilityKind capability,
+    required String feedId,
     int page = 1,
   }) async {
     sectionCalls.add(
-      _SectionCall(
-        extensionId: extensionId,
-        contentKind: contentKind,
-        capability: capability,
-        page: page,
-      ),
+      _SectionCall(extensionId: extensionId, feedId: feedId, page: page),
     );
 
     if (extensionId == failingSourceId) {
       throw StateError('Simulated source failure');
     }
 
-    return _page('$extensionId-${capability.name}');
+    return _page('$extensionId-$feedId');
   }
 
   @override
@@ -324,14 +318,12 @@ final class _FakeGateway implements ContentGateway {
 final class _SectionCall {
   const _SectionCall({
     required this.extensionId,
-    required this.contentKind,
-    required this.capability,
+    required this.feedId,
     required this.page,
   });
 
   final String extensionId;
-  final rust.ContentKind contentKind;
-  final rust.CapabilityKind capability;
+  final String feedId;
   final int page;
 }
 
@@ -346,6 +338,8 @@ rust.ExtensionInfo _extension(
   contentKinds: kinds,
   capabilities: capabilities,
   allowedOrigins: const [],
+  feeds: standardFeedsFor(capabilities, kinds),
+  layout: const [],
 );
 
 rust.ContentPage _page(String title) => rust.ContentPage(

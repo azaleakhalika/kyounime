@@ -9,6 +9,8 @@ import 'package:kyounime/shared/widgets/compact_card.dart';
 import 'package:kyounime/src/rust/api/types.dart' as rust;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/feed_fixtures.dart';
+
 void main() {
   testWidgets(
     'shows featured-card skeletons while carousel content is loading',
@@ -30,9 +32,7 @@ void main() {
       final initialization = controller.initialize([_source()]);
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: CarouselSection(controller: controller),
-          ),
+          home: Scaffold(body: CarouselSection(controller: controller)),
         ),
       );
       await tester.pump();
@@ -49,7 +49,9 @@ void main() {
     },
   );
 
-  testWidgets('featured skeleton uses the featured card height', (tester) async {
+  testWidgets('featured skeleton uses the featured card height', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -74,6 +76,11 @@ rust.ExtensionInfo _source() => rust.ExtensionInfo(
   contentKinds: [rust.ContentKind.anime],
   capabilities: [rust.CapabilityKind.trending],
   allowedOrigins: [],
+  feeds: standardFeedsFor(
+    [rust.CapabilityKind.trending],
+    [rust.ContentKind.anime],
+  ),
+  layout: [],
 );
 
 final class _MemorySelectionStore implements SourceSelectionStore {
@@ -88,10 +95,9 @@ final class _PendingSectionGateway implements ContentGateway {
   final Completer<rust.ContentPage> pending = Completer<rust.ContentPage>();
 
   @override
-  Future<rust.ContentPage> fetchSection({
+  Future<rust.ContentPage> fetchFeed({
     required String extensionId,
-    required rust.ContentKind contentKind,
-    required rust.CapabilityKind capability,
+    required String feedId,
     int page = 1,
   }) => pending.future;
 

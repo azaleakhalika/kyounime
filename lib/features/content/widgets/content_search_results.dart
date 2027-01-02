@@ -35,9 +35,11 @@ class ContentSearchResults extends StatelessWidget {
         final query = controller.selectedGenreId.value == null
             ? controller.query.value.trim()
             : controller.genres.value
-                .where((genre) => genre.id == controller.selectedGenreId.value)
-                .firstOrNull
-                ?.name;
+                  .where(
+                    (genre) => genre.id == controller.selectedGenreId.value,
+                  )
+                  .firstOrNull
+                  ?.name;
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
@@ -48,9 +50,8 @@ class ContentSearchResults extends StatelessWidget {
                 query == null || query.isEmpty
                     ? 'Search results'
                     : 'Results for "$query"',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               if (source != null) ...[
                 const SizedBox(height: 4),
@@ -86,8 +87,7 @@ class ContentSearchResults extends StatelessWidget {
                 const ContentEmptyState(
                   icon: Icons.search_off_rounded,
                   title: 'No results found',
-                  message:
-                      'Try another keyword or choose a different source.',
+                  message: 'Try another keyword or choose a different source.',
                 )
               else ...[
                 LayoutBuilder(
@@ -137,9 +137,12 @@ class ContentSearchResults extends StatelessWidget {
                             ),
                           ),
                         OutlinedButton.icon(
-                          onPressed: controller.isLoadingMore.value ||
+                          onPressed:
+                              controller.isLoadingMore.value ||
                                   (controller.error.value is ContentFailure &&
-                                      !(controller.error.value! as ContentFailure).retryable)
+                                      !(controller.error.value!
+                                              as ContentFailure)
+                                          .retryable)
                               ? null
                               : controller.loadMore,
                           icon: controller.isLoadingMore.value
@@ -181,7 +184,10 @@ class _SearchResultsLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = (constraints.maxWidth / 142).floor().clamp(2, 6).toInt();
+        final columns = (constraints.maxWidth / 142)
+            .floor()
+            .clamp(2, 6)
+            .toInt();
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),

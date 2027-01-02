@@ -79,7 +79,8 @@ final class ContentEntryController {
           operation: ContentOperation.loadMediaSources,
           sourceId: extensionId,
           sourceName: _sourceName,
-          message: 'This source did not provide any media servers for this entry.',
+          message:
+              'This source did not provide any media servers for this entry.',
         );
       }
     } catch (cause) {

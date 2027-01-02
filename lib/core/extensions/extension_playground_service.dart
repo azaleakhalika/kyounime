@@ -49,13 +49,21 @@ final class ExtensionServicePlaygroundGateway
   Future<rust.ContentPage> fetchOngoing({
     required String extensionId,
     required int page,
-  }) => extensionService.fetchOngoing(extensionId: extensionId, page: page);
+  }) => extensionService.fetchFeed(
+    extensionId: extensionId,
+    feedId: 'ongoing',
+    page: page,
+  );
 
   @override
   Future<rust.ContentPage> fetchTrending({
     required String extensionId,
     required int page,
-  }) => extensionService.fetchTrending(extensionId: extensionId, page: page);
+  }) => extensionService.fetchFeed(
+    extensionId: extensionId,
+    feedId: 'trending',
+    page: page,
+  );
 
   @override
   Future<rust.ContentPage> search({

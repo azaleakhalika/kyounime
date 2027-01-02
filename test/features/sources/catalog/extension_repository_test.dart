@@ -5,14 +5,17 @@ void main() {
   group('ExtensionRepository', () {
     test('normalizes trailing slashes from HTTPS URLs', () {
       expect(
-        ExtensionRepository.normalizeUrl(' https://example.com/catalog.json/// '),
+        ExtensionRepository.normalizeUrl(
+          ' https://example.com/catalog.json/// ',
+        ),
         'https://example.com/catalog.json',
       );
     });
 
     test('rejects insecure and malformed URLs', () {
       expect(
-        () => ExtensionRepository.normalizeUrl('http://example.com/catalog.json'),
+        () =>
+            ExtensionRepository.normalizeUrl('http://example.com/catalog.json'),
         throwsFormatException,
       );
       expect(
@@ -34,7 +37,9 @@ void main() {
 
     test('rejects invalid repository entries', () {
       expect(
-        () => ExtensionRepository.decodeList('[{"name":"","url":"https://example.com"}]'),
+        () => ExtensionRepository.decodeList(
+          '[{"name":"","url":"https://example.com"}]',
+        ),
         throwsFormatException,
       );
     });

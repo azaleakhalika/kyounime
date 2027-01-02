@@ -25,7 +25,7 @@ async fn everything_reports_not_initialized() {
     is_not_initialized(install_extension(vec![1, 2, 3]).await);
     is_not_initialized(uninstall_extension("x".into()).await);
     is_not_initialized(rescan_extensions().await);
-    is_not_initialized(fetch_ongoing("x".into(), 1).await);
+    is_not_initialized(fetch_feed("x".into(), "ongoing".into(), 1).await);
     is_not_initialized(search_extension("x".into(), "q".into(), 1).await);
     is_not_initialized(fetch_genres("x".into(), ContentKind::Anime).await);
     is_not_initialized(search_by_genre("x".into(), "g".into(), ContentKind::Anime, 1).await);
