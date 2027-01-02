@@ -221,6 +221,26 @@ An invalid or unsupported selector throws.
 
 ---
 
+### `Bytes` and `Crypto`
+
+Binary data is always a `Uint8Array`.
+
+| Global   | Functions                                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------------------------- |
+| `Bytes`  | `fromHex`, `toHex`, `fromBase64`, `toBase64`, `fromUtf8`, `toUtf8`, `pkcs7Pad`, `pkcs7Unpad`               |
+| `Crypto` | `aes128CbcEncrypt`, `aes128CbcDecrypt`, `md5`, `sha1`, `sha256`, `hmacSha256`                              |
+
+```js
+const key = Bytes.fromUtf8("0123456789abcdef");
+const iv = Bytes.fromHex("000102030405060708090a0b0c0d0e0f");
+
+const plain = Crypto.aes128CbcDecrypt(Bytes.fromBase64(payload), key, iv);
+const data = JSON.parse(Bytes.toUtf8(plain));
+```
+
+AES always uses PKCS#7 padding, so do not pad or unpad around it. An app
+older than these globals throws a `ReferenceError` when they are used.
+
 ## 4. Errors
 
 Throw an `Error` for anything that goes wrong; the message is shown to the
