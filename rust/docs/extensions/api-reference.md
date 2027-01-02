@@ -241,6 +241,38 @@ const data = JSON.parse(Bytes.toUtf8(plain));
 AES always uses PKCS#7 padding, so do not pad or unpad around it. An app
 older than these globals throws a `ReferenceError` when they are used.
 
+### `Url`
+
+`Url.parse(url, base?)`, `Url.resolve(url, base)` and
+`Url.withQuery(url, params)`. This is not the browser `URL` class.
+
+```js
+const link = Url.resolve(element.attr("href"), "https://example.com/anime/");
+const id = Url.parse(link).query.id;
+const next = Url.withQuery(link, { page: 2, sort: null });
+```
+
+### Cookies and headers
+
+`response.headers` holds one value per name. Use
+`response.headerValues(name)` for repeated headers and `response.cookies` for
+what `Set-Cookie` sent.
+
+```js
+const http = new Http("https://example.com", { cookies: true });
+http.setCookie("age_verified=1; Path=/");
+await http.get("/login"); // server cookies are kept and sent from now on
+```
+
+Each client has its own in-memory jar. It is lost when the app unloads the
+extension, so be ready to log in again.
+
+### `log`
+
+`log(...values)` writes one line labelled with the extension id: to stderr
+under `kyx` and on desktop, and to logcat on Android
+(`adb logcat -s kyounime`). It is not shown in the Playground.
+
 ## 4. Errors
 
 Throw an `Error` for anything that goes wrong; the message is shown to the

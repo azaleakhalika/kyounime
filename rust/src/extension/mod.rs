@@ -409,6 +409,7 @@ async fn setup(source: &Source) -> Result<JavascriptRuntime> {
 
     let js = JavascriptRuntime::with_config(RuntimeConfig {
         allowed_origins: manifest.origins()?,
+        log_tag: manifest.id.clone(),
         ..RuntimeConfig::default()
     })
     .await
