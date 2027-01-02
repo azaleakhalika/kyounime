@@ -9,6 +9,7 @@ use crate::extension::manifest::origin_matches;
 use crate::extension::{
     Result,
     api::{
+        crypto,
         html::{Document, Element},
         http::Http,
     },
@@ -126,6 +127,8 @@ impl JavascriptRuntime {
                 // Elements are only created by the host, but their prototype
                 // must exist before the first one is instantiated.
                 rquickjs::Class::<Element>::prototype(&ctx)?;
+
+                crypto::define(&ctx)?;
 
                 Ok(())
             })
