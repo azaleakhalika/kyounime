@@ -1,8 +1,10 @@
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use reqwest::{
     Client, ClientBuilder, Response, Url,
+    cookie::{CookieStore, Jar},
     header::{HeaderMap, HeaderName, HeaderValue},
     redirect::Policy,
 };
@@ -11,13 +13,16 @@ use rquickjs::{Class, Ctx, Exception, JsLifetime, Object, class::Trace, function
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 
-/// Shared by `Http::new` and the tests.
+#[cfg(test)]
 pub(crate) fn build_client(headers: HeaderMap) -> reqwest::Result<Client> {
+    client_builder(headers).build()
+}
+
+fn client_builder(headers: HeaderMap) -> ClientBuilder {
     ClientBuilder::new()
         .default_headers(headers)
         .timeout(REQUEST_TIMEOUT)
         .redirect(Policy::none())
-        .build()
 }
 
 const MAX_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
@@ -30,6 +35,10 @@ pub struct Http {
 
     #[qjs(skip_trace)]
     client: Client,
+
+    /// Present only with `{ cookies: true }`. Kept in memory with this client.
+    #[qjs(skip_trace)]
+    jar: Option<Arc<Jar>>,
 }
 
 #[derive(Clone, Trace, JsLifetime)]
@@ -40,6 +49,10 @@ pub struct HttpResponse {
 
     #[qjs(skip_trace)]
     headers: HashMap<String, String>,
+
+    /// Every header line in order, including repeated names.
+    #[qjs(skip_trace)]
+    header_lines: Vec<(String, String)>,
 
     #[qjs(get)]
     text: String,
@@ -110,6 +123,12 @@ impl Http {
         Ok(result)
     }
 
+    fn jar(&self, ctx: &Ctx<'_>) -> rquickjs::Result<&Jar> {
+        self.jar
+            .as_deref()
+            .ok_or_else(|| Self::js_error(ctx, "Create the client with { cookies: true }"))
+    }
+
     fn build_url(&self, ctx: &Ctx<'_>, path: &str) -> rquickjs::Result<Url> {
         let path = path.trim_start_matches('/');
 
@@ -142,9 +161,11 @@ impl Http {
         let status_code = response.status().as_u16();
 
         let mut headers = HashMap::new();
+        let mut header_lines = Vec::new();
 
         for (name, value) in response.headers() {
             if let Ok(value) = value.to_str() {
+                header_lines.push((name.to_string(), value.to_string()));
                 headers.insert(name.to_string(), value.to_string());
             }
         }
@@ -184,6 +205,7 @@ impl Http {
             HttpResponse {
                 status_code,
                 headers,
+                header_lines,
                 text,
             },
         )
@@ -228,16 +250,54 @@ impl Http {
 
         let mut default_headers = HeaderMap::new();
 
+        let mut cookies = false;
+        let mut jar = None;
+
         if let Some(options) = options.0.flatten() {
             let headers = Self::read_string_options(&ctx, &options, "headers")?;
 
             default_headers = Self::parse_headers(&ctx, headers)?;
+            cookies = options.get::<_, Option<bool>>("cookies")?.unwrap_or(false);
         }
 
-        let client =
-            build_client(default_headers).map_err(|e| Self::js_error(&ctx, e.to_string()))?;
+        let mut builder = client_builder(default_headers);
 
-        Ok(Self { base_url, client })
+        if cookies {
+            let store = Arc::new(Jar::default());
+            builder = builder.cookie_provider(store.clone());
+            jar = Some(store);
+        }
+
+        let client = builder
+            .build()
+            .map_err(|e| Self::js_error(&ctx, e.to_string()))?;
+
+        Ok(Self {
+            base_url,
+            client,
+            jar,
+        })
+    }
+
+    /// The cookies the jar would send to the base URL.
+    pub fn cookies<'js>(&self, ctx: Ctx<'js>) -> rquickjs::Result<Object<'js>> {
+        let header = self.jar(&ctx)?.cookies(&self.base_url);
+        let object = Object::new(ctx)?;
+
+        if let Some(header) = header.as_ref().and_then(|value| value.to_str().ok()) {
+            for (name, value) in header.split("; ").filter_map(|pair| pair.split_once('=')) {
+                object.set(name, value)?;
+            }
+        }
+
+        Ok(object)
+    }
+
+    /// Add a cookie for the base URL, written like a `Set-Cookie` value.
+    #[qjs(rename = "setCookie")]
+    pub fn set_cookie(&self, ctx: Ctx<'_>, cookie: String) -> rquickjs::Result<()> {
+        self.jar(&ctx)?.add_cookie_str(&cookie, &self.base_url);
+        Ok(())
     }
 
     pub async fn get<'js>(
@@ -339,6 +399,32 @@ impl HttpResponse {
 
         for (name, value) in &self.headers {
             object.set(name.as_str(), value.as_str())?;
+        }
+
+        Ok(object)
+    }
+
+    /// All values of one header, in order. The name is case-insensitive.
+    #[qjs(rename = "headerValues")]
+    pub fn header_values(&self, name: String) -> Vec<String> {
+        self.header_lines
+            .iter()
+            .filter(|(header, _)| header.eq_ignore_ascii_case(&name))
+            .map(|(_, value)| value.clone())
+            .collect()
+    }
+
+    /// Name and value of each `Set-Cookie` header, without its attributes.
+    #[qjs(get, rename = "cookies")]
+    pub fn get_cookies<'js>(&self, ctx: Ctx<'js>) -> rquickjs::Result<Object<'js>> {
+        let object = Object::new(ctx)?;
+
+        for line in self.header_values("set-cookie".into()) {
+            let pair = line.split(';').next().unwrap_or_default();
+
+            if let Some((name, value)) = pair.split_once('=') {
+                object.set(name.trim(), value.trim())?;
+            }
         }
 
         Ok(object)

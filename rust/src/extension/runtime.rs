@@ -12,6 +12,7 @@ use crate::extension::{
         crypto,
         html::{Document, Element},
         http::Http,
+        log, url,
     },
 };
 
@@ -25,6 +26,8 @@ pub struct RuntimeConfig {
     /// Origins `new Http(...)` may target, normalized as `scheme://host[:port]`
     /// or `https://*.domain` (see [`crate::manifest::normalize_origin`]). Empty means no network.
     pub allowed_origins: Vec<String>,
+    /// Labels the script's `log()` lines, normally the extension id.
+    pub log_tag: String,
 }
 
 impl Default for RuntimeConfig {
@@ -33,6 +36,7 @@ impl Default for RuntimeConfig {
             memory_limit: 64 * 1024 * 1024,
             max_stack_size: 256 * 1024,
             allowed_origins: Vec::new(),
+            log_tag: "extension".into(),
         }
     }
 }
@@ -113,6 +117,7 @@ impl JavascriptRuntime {
 
         let context = AsyncContext::full(&runtime).await?;
         let allowed_origins = config.allowed_origins;
+        let log_tag = config.log_tag;
 
         context
             .async_with(async |ctx| -> Result<()> {
@@ -129,6 +134,8 @@ impl JavascriptRuntime {
                 rquickjs::Class::<Element>::prototype(&ctx)?;
 
                 crypto::define(&ctx)?;
+                url::define(&ctx)?;
+                log::define(&ctx, log_tag)?;
 
                 Ok(())
             })
